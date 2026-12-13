@@ -1,0 +1,140 @@
+@model HelpRequestFormViewModel
+
+@{
+    ViewData["Title"] = $"Ask {Model.ToName} for help";
+    var profile = Model.ToProfile;
+    var initials = string.Concat(Model.ToName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+}
+
+<header class="sp-page-head mb-4" data-bg-word="ASK">
+    <p class="sp-eyebrow mb-2">Ask for help</p>
+    <h1 class="sp-display mb-0" data-split>Invite @Model.ToName</h1>
+</header>
+
+<div class="row g-4 g-lg-5">
+    @* ---------- Who you ask ---------- *@
+    <div class="col-lg-4 order-lg-2">
+        <aside class="sp-sidebar">
+            <div class="sp-ask-person" data-reveal>
+                <span class="sp-avatar sp-avatar-lg" aria-hidden="true">@initials</span>
+                <h2 class="h4 mt-3 mb-1">
+                    <a asp-controller="Profiles" asp-action="Details" asp-route-id="@Model.ToUserId" class="text-decoration-none">@Model.ToName</a>
+                </h2>
+                @if (profile is not null)
+                {
+                    <p class="small mb-3 opacity-75">
+                        @CountryFlags.For(profile.Country) @(profile.Country ?? "Europe")
+                        @if (!string.IsNullOrWhiteSpace(profile.StudyField))
+                        {
+                            <span>· @profile.StudyField</span>
+                        }
+                    </p>
+                }
+                <div class="sp-side-label mb-2">Offers</div>
+                <div class="d-flex flex-wrap gap-1">
+                    @if (profile?.Skills.Any() == true)
+                    {
+                        foreach (var skill in profile.Skills.OrderBy(s => s.Name))
+                        {
+                            <span class="sp-skill-pill">@skill.Name</span>
+                        }
+                    }
+                    else
+                    {
+                        <span class="small opacity-75">No skills on the profile yet – you can still ask.</span>
+                    }
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    @* ---------- The request ---------- *@
+    <div class="col-lg-8 order-lg-1">
+        @if (!Model.MyProjects.Any())
+        {
+            <div class="sp-empty">
+                <div class="sp-empty-icon" aria-hidden="true">🚀</div>
+                <p class="mb-1 fw-semibold">You have no open project yet</p>
+                <p class="text-muted small mb-3">Post a project first – then you can ask @Model.ToName to help with it.</p>
+                <a asp-controller="Projects" asp-action="Create" class="btn btn-primary">Post a project</a>
+            </div>
+        }
+        else
+        {
+            <form asp-action="Create" method="post" class="sp-form-card" data-request-form>
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                <input type="hidden" asp-for="ToUserId" />
+
+                @* 1. Project *@
+                <fieldset class="mb-4">
+                    <legend class="form-label fs-6 mb-2"><span class="sp-step">1</span> For which project?</legend>
+                    <div class="sp-pick-grid">
+                        @foreach (var project in Model.MyProjects)
+                        {
+                            <input type="radio" class="btn-check" name="ProjectId" id="ask-project-@project.Id" value="@project.Id"
+                                   autocomplete="off" checked="@(Model.ProjectId == project.Id)" data-request-project />
+                            <label class="sp-pick" for="ask-project-@project.Id">
+                                <span class="sp-pick-icon @project.Category.CssClass()" aria-hidden="true">@project.Category.Emoji()</span>
+                                <span class="sp-pick-text">
+                                    <span class="sp-pick-title">@project.Title</span>
+                                    <span class="sp-pick-sub">@project.CoveredSkillCount() of @project.SkillsNeeded.Count skills covered · @project.DaysLeft() days left</span>
+                                </span>
+                            </label>
+                        }
+                    </div>
+                    <span asp-validation-for="ProjectId" class="text-danger"></span>
+                </fieldset>
+
+                @* 2. Skill – the chips of the chosen project *@
+                <fieldset class="mb-4">
+                    <legend class="form-label fs-6 mb-2"><span class="sp-step">2</span> Which skill do you need?</legend>
+                    <p class="small text-muted mb-2" data-request-hint hidden="@(Model.ProjectId is not null)">Choose a project first.</p>
+                    @foreach (var project in Model.MyProjects)
+                    {
+                        <div class="d-flex flex-wrap gap-2" data-request-skills="@project.Id" hidden="@(Model.ProjectId != project.Id)">
+                            @foreach (var skill in project.SkillsNeeded.OrderByDescending(s => Model.Offers(s.Id)).ThenBy(s => s.Name))
+                            {
+                                var blocked = Model.Blocked.Contains(HelpRequestFormViewModel.Key(project.Id, skill.Id));
+                                var still = project.HoursStillNeeded(skill.Id);
+                                <input type="radio" class="btn-check" name="SkillId" id="ask-skill-@project.Id-@skill.Id" value="@skill.Id" autocomplete="off"
+                                       checked="@(Model.ProjectId == project.Id && Model.SkillId == skill.Id)"
+                                       disabled="@(blocked || Model.ProjectId != project.Id)" data-blocked="@blocked" />
+                                <label class="btn sp-chip-toggle sp-chip-lg @(blocked ? "is-blocked" : "")" for="ask-skill-@project.Id-@skill.Id"
+                                       title="@(blocked ? $"{Model.ToName} was already asked or already offered this" : "")">
+                                    @if (Model.Offers(skill.Id))
+                                    {
+                                        <span class="sp-chip-star" aria-label="offers this skill">★</span>
+                                    }
+                                    @skill.Name
+                                    @if (still is int h && h > 0)
+                                    {
+                                        <span class="sp-chip-meta">@h h</span>
+                                    }
+                                    @if (blocked)
+                                    {
+                                        <span class="sp-chip-meta">asked</span>
+                                    }
+                                </label>
+                            }
+                        </div>
+                    }
+                    <div class="small text-muted mt-2">★ = @Model.ToName offers this skill on their profile</div>
+                    <span asp-validation-for="SkillId" class="text-danger"></span>
+                </fieldset>
+
+                @* 3. Message *@
+                <div class="mb-4">
+                    <label asp-for="Message" class="form-label"><span class="sp-step">3</span> Personal message <span class="text-muted small">(optional)</span></label>
+                    <textarea asp-for="Message" class="form-control" rows="3" maxlength="500" data-counter
+                              placeholder="Why do you think @Model.ToName is the right person? What would they do?"></textarea>
+                    <span asp-validation-for="Message" class="text-danger"></span>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-primary btn-lg" data-magnetic>Send request</button>
+                    <a asp-controller="Students" asp-action="Index" class="btn btn-outline-secondary btn-lg">Cancel</a>
+                </div>
+            </form>
+        }
+    </div>
+</div>

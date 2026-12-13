@@ -1,0 +1,12 @@
+@model HelpRequestStatus
+
+@{
+    var (css, text) = Model switch
+    {
+        HelpRequestStatus.Accepted => ("sp-pledge-accepted", "Pledged"),
+        HelpRequestStatus.Declined => ("sp-pledge-declined", "Declined"),
+        _ => ("sp-pledge-pending", "Waiting")
+    };
+}
+
+<span class="badge rounded-pill @css">@text</span>

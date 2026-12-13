@@ -156,7 +156,7 @@
         {
             <div class="col">
                 <a asp-controller="Projects" asp-action="Index" asp-route-category="@category.Category"
-                   class="sp-category-tile @category.Category.CssClass()" data-reveal data-cursor="Explore">
+                   class="sp-category-tile @category.Category.CssClass()" data-reveal>
                     <span class="sp-category-emoji" aria-hidden="true">@category.Category.Emoji()</span>
                     <span class="sp-category-name">@category.Category.DisplayName()</span>
                     <span class="sp-category-count">@category.OpenProjects open @(category.OpenProjects == 1 ? "project" : "projects")</span>

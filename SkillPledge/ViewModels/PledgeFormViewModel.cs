@@ -25,4 +25,17 @@ public class PledgeFormViewModel
 
     [ValidateNever]
     public List<Skill> AvailableSkills { get; set; } = [];
+
+    // The whole project (skills, hours goals, pledges) for the summary and the skill tiles
+    [ValidateNever]
+    public Project? Project { get; set; }
+
+    [ValidateNever]
+    public string? ImageUrl { get; set; }
+
+    // Open help requests the owner sent me for this project (skill id -> message)
+    [ValidateNever]
+    public List<HelpRequest> Requests { get; set; } = [];
+
+    public HelpRequest? RequestFor(int skillId) => Requests.FirstOrDefault(r => r.SkillId == skillId);
 }

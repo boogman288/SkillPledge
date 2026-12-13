@@ -168,22 +168,37 @@ public static class DbSeeder
         ["marta@skillpledge.test"] = ["Graphic design", "UX design", "Photography & video"]
     };
 
-    // Hours goal ("funding goal") per demo project
-    private static readonly Dictionary<string, int> ProjectGoals = new()
+    // Hours needed per skill for the demo projects (skills without hours have no goal)
+    private static readonly Dictionary<string, (string Skill, int Hours)[]> ProjectGoals = new()
     {
-        ["Campus food-waste app"] = 60,
-        ["Student budget coaching sessions"] = 30,
-        ["Photo exhibition: cities of our exchange"] = 40,
-        ["Start-up legal check for student founders"] = 25,
-        ["Indie game: Drava Runner"] = 80,
-        ["Advent music festival on the Drava"] = 45,
-        ["Slavonia hidden-gems tourism startup"] = 70,
-        ["Second-hand textbook exchange"] = 30,
-        ["Podcast: studying abroad in Europe"] = 35,
-        ["Personal finance app for Erasmus students"] = 60,
-        ["Green campus: zero-waste week"] = 25,
-        ["Pitch-deck workshop for student start-ups"] = 30
+        ["Campus food-waste app"] = [("UX design", 25), ("Mobile development", 30), ("Marketing", 10)],
+        ["Student budget coaching sessions"] = [("Financial planning", 15), ("Graphic design", 10)],
+        ["Photo exhibition: cities of our exchange"] = [("Photography & video", 20), ("Copywriting", 8), ("Web development", 12)],
+        ["Start-up legal check for student founders"] = [("Legal advice", 10), ("Business plan", 8), ("Data analysis", 6)],
+        ["Indie game: Drava Runner"] = [("Marketing", 20), ("Graphic design", 30), ("Social media", 10)],
+        ["Advent music festival on the Drava"] = [("Social media", 10), ("Photography & video", 8), ("Financial planning", 8), ("Legal advice", 6)],
+        ["Slavonia hidden-gems tourism startup"] = [("Web development", 30), ("UX design", 15), ("Marketing", 10), ("Copywriting", 10)],
+        ["Second-hand textbook exchange"] = [("Web development", 15), ("Data analysis", 5)],
+        ["Podcast: studying abroad in Europe"] = [("Photography & video", 15), ("Copywriting", 10), ("Marketing", 8)],
+        ["Personal finance app for Erasmus students"] = [("Financial planning", 10), ("Mobile development", 30), ("UX design", 12)],
+        ["Green campus: zero-waste week"] = [("Marketing", 8), ("Graphic design", 6), ("Data analysis", 6)],
+        ["Pitch-deck workshop for student start-ups"] = [("Business plan", 10), ("Graphic design", 8), ("Copywriting", 6)]
     };
+
+    // Owners asking students for help: (project, asked student, skill, message, status, days ago)
+    private static readonly (string Project, string ToEmail, string Skill, string Message, HelpRequestStatus Status, int DaysAgo)[] DemoRequests =
+    [
+        ("Indie game: Drava Runner", AnnaEmail, "Business plan",
+            "Hi Anna! We want to sell the game on Steam next spring. Could you help us with a simple business plan?", HelpRequestStatus.Pending, 0),
+        ("Campus food-waste app", "kacper@skillpledge.test", "Mobile development",
+            "Your work on Drava Runner looks great – would you help us build the first version of the app?", HelpRequestStatus.Pending, 1),
+        ("Campus food-waste app", "marta@skillpledge.test", "UX design",
+            "We need someone who can make the ordering screens simple. Interested?", HelpRequestStatus.Pending, 1),
+        ("Green campus: zero-waste week", BenEmail, "Data analysis",
+            "We found a new way to measure the waste. Do you want to help with the numbers after all?", HelpRequestStatus.Pending, 2),
+        ("Personal finance app for Erasmus students", "kacper@skillpledge.test", "Mobile development",
+            "Could you help with the Android version?", HelpRequestStatus.Declined, 6)
+    ];
 
     // News posts by project owners: (project title, update title, text, days ago)
     private static readonly (string Project, string Title, string Text, int DaysAgo)[] DemoUpdates =
@@ -320,16 +335,28 @@ public static class DbSeeder
             }
         }
 
-        // Hours goals and updates for the demo projects
+        // Hours per skill and updates for the demo projects
         var demoTitles = ProjectGoals.Keys.ToList();
         var demoProjects = await db.Projects
+            .Include(p => p.SkillsNeeded)
+            .Include(p => p.SkillGoals)
             .Include(p => p.Updates)
             .Where(p => demoTitles.Contains(p.Title))
+            .AsSplitQuery()
             .ToListAsync();
 
         foreach (var project in demoProjects)
         {
-            project.HoursGoal ??= ProjectGoals[project.Title];
+            if (project.SkillGoals.Count == 0)
+            {
+                foreach (var (skillName, hours) in ProjectGoals[project.Title])
+                {
+                    if (project.SkillsNeeded.FirstOrDefault(s => s.Name == skillName) is { } skill)
+                    {
+                        project.SkillGoals.Add(new ProjectSkillGoal { SkillId = skill.Id, Hours = hours });
+                    }
+                }
+            }
 
             if (project.Updates.Count == 0)
             {
@@ -382,6 +409,28 @@ public static class DbSeeder
                 if (project is not null)
                 {
                     db.SavedProjects.Add(new SavedProject { UserId = users[email].Id, ProjectId = project.Id });
+                }
+            }
+        }
+
+        // Help requests (only when there are none yet)
+        if (!await db.HelpRequests.AnyAsync())
+        {
+            foreach (var request in DemoRequests)
+            {
+                var project = demoProjects.FirstOrDefault(p => p.Title == request.Project);
+                if (project is not null && skills.TryGetValue(request.Skill, out var skill))
+                {
+                    db.HelpRequests.Add(new HelpRequest
+                    {
+                        ProjectId = project.Id,
+                        FromUserId = project.OwnerId,
+                        ToUserId = users[request.ToEmail].Id,
+                        SkillId = skill.Id,
+                        Message = request.Message,
+                        Status = request.Status,
+                        CreatedAt = now.AddDays(-request.DaysAgo).AddHours(-2)
+                    });
                 }
             }
         }

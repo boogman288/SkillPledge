@@ -1,6 +1,6 @@
 // SkillPledge – motion layer (vanilla JavaScript, no libraries)
 // Header that hides on scroll, scroll progress, reveals, split headlines, manifesto words,
-// count-ups, growing progress bars, footer wordmark, custom cursor, magnetic buttons,
+// count-ups, growing progress bars, footer wordmark, custom cursor, tilting cards, magnetic buttons,
 // carousel and the full-screen phone menu. Everything respects "reduce motion".
 (() => {
     'use strict';
@@ -113,6 +113,18 @@
     }
     onceInView(splitTargets, (element) => element.classList.add('is-in'), { threshold: 0.2 });
 
+    // ---------- Every page: content blocks reveal too (not only the home page) ----------
+    const autoReveal = [
+        'main h2', 'main .sp-side-card', 'main .sp-form-card', 'main .list-group', 'main table',
+        'main .sp-empty', 'main .alert', 'main .accordion-item', 'main .sp-need', 'main .sp-trackbar',
+        'main .sp-profile-head', 'main .sp-support-card'
+    ].join(',');
+    document.querySelectorAll(autoReveal).forEach((element) => {
+        if (!element.closest('[data-reveal], .sp-sidebar, .sp-hero, [data-no-reveal]')) {
+            element.setAttribute('data-reveal', '');
+        }
+    });
+
     // ---------- Reveal blocks, staggered when several appear together ----------
     onceInView([...document.querySelectorAll('[data-reveal]')], (element, index) => {
         element.style.setProperty('--sp-delay', `${Math.min(index, 6) * 80}ms`);
@@ -210,14 +222,14 @@
         onceInView([footerWord], (element) => element.classList.add('is-in'), { threshold: 0.3 });
     }
 
-    // ---------- Custom cursor: dot + ring, label on cards ----------
+    // ---------- Custom cursor: a dot and a ring that follows; it hugs links and buttons ----------
     const cursor = document.querySelector('.sp-cursor');
     const finePointer = window.matchMedia('(pointer: fine)').matches;
+    const tiltSelector = '[data-tilt], .sp-project-card, .sp-student-card, .sp-category-tile, .sp-request-card';
     if (cursor && finePointer && !reduceMotion) {
         root.classList.add('sp-has-cursor');
         const dot = cursor.querySelector('.sp-cursor-dot');
         const ring = cursor.querySelector('.sp-cursor-ring');
-        const label = cursor.querySelector('.sp-cursor-label');
         let mouseX = -100;
         let mouseY = -100;
         let ringX = -100;
@@ -240,21 +252,53 @@
             if (!target) {
                 return;
             }
-            const control = target.closest('button, input, select, textarea, label, summary, .sp-user-link, .sp-save-btn, [role="button"]');
-            const labelled = !control && target.closest('[data-cursor]');
-            const link = control || target.closest('a');
-            cursor.classList.toggle('is-label', Boolean(labelled));
-            cursor.classList.toggle('is-link', Boolean(link) && !labelled);
-            label.textContent = labelled ? labelled.getAttribute('data-cursor') : '';
+            const control = target.closest('a, button, input, select, textarea, label, summary, [role="button"]');
+            cursor.classList.toggle('is-link', Boolean(control) && !target.closest('.stretched-link'));
+            cursor.classList.toggle('is-card', !control || Boolean(target.closest('.stretched-link')) ? Boolean(target.closest(tiltSelector)) : false);
         });
 
         const follow = () => {
-            ringX += (mouseX - ringX) * 0.18;
-            ringY += (mouseY - ringY) * 0.18;
+            ringX += (mouseX - ringX) * 0.2;
+            ringY += (mouseY - ringY) * 0.2;
             ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0)`;
             window.requestAnimationFrame(follow);
         };
         window.requestAnimationFrame(follow);
+    }
+
+    // ---------- Cards tilt in 3D towards the mouse, with a soft lime light ----------
+    if (finePointer && !reduceMotion) {
+        document.querySelectorAll(tiltSelector).forEach((card) => {
+            card.classList.add('sp-tilt');
+            const strength = card.matches('.sp-category-tile') ? 10 : 6;
+            let frame = 0;
+
+            card.addEventListener('pointerenter', () => {
+                card.style.transition = 'transform 0.18s ease-out, translate 0.3s ease, box-shadow 0.3s ease, opacity 0.9s';
+                card.classList.add('is-tilting');
+            });
+            card.addEventListener('pointermove', (event) => {
+                // Wait until the card has revealed itself
+                if (card.hasAttribute('data-reveal') && !card.classList.contains('is-in')) {
+                    return;
+                }
+                cancelAnimationFrame(frame);
+                frame = requestAnimationFrame(() => {
+                    const rect = card.getBoundingClientRect();
+                    const x = (event.clientX - rect.left) / rect.width;
+                    const y = (event.clientY - rect.top) / rect.height;
+                    card.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
+                    card.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
+                    card.style.transform = `perspective(900px) rotateX(${((0.5 - y) * strength).toFixed(2)}deg) rotateY(${((x - 0.5) * strength).toFixed(2)}deg)`;
+                });
+            });
+            card.addEventListener('pointerleave', () => {
+                cancelAnimationFrame(frame);
+                card.classList.remove('is-tilting');
+                card.style.transition = 'transform 0.7s cubic-bezier(0.16, 1, 0.3, 1), translate 0.3s ease, box-shadow 0.3s ease';
+                card.style.transform = '';
+            });
+        });
     }
 
     // ---------- Magnetic buttons: they lean towards the mouse ----------

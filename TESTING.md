@@ -150,6 +150,27 @@ Demo students (all `Demo123!`): `anna@`, `ben@`, `luka@`, `zuzana@`, `kacper@`, 
 | 10.18 | Windows: Settings → Accessibility → Visual effects → Animation effects off | No intro, no moving tickers, everything visible straight away | |
 | 10.19 | Dark mode on every page | Readable everywhere, cards dark, lime accents stay | |
 
+## 11. Help requests, hours per skill, pledge page, hover
+
+| # | Steps | Expected result | ✅/❌ |
+|---|---|---|---|
+| 11.1 | As Anna, post a project, select 3 skills | One "hours" field appears per selected skill; the preview shows the total | |
+| 11.2 | Leave one skill's hours empty, post | The project page lists all skills; only the ones with hours have a bar "0 / 30 h" | |
+| 11.3 | Type 900 hours for a skill | Error "Hours per skill must be between 1 and 500, or empty." | |
+| 11.4 | Edit the project, remove a skill | Its hours are gone too | |
+| 11.5 | As Anna, open your project, click *Find a student →* next to a skill | Students page filtered on that skill with "Finding help for …" | |
+| 11.6 | Click *Ask for help* on Ben's card | Form with your project and the skill preselected; ★ on skills Ben offers | |
+| 11.7 | Send the request | Pop-up "Request sent!"; it is listed under *Requests you sent* as *Waiting* | |
+| 11.8 | Ask Ben again for the same skill and project | The skill is crossed out ("asked") and cannot be chosen | |
+| 11.9 | Log in as Ben | Lime number next to My SkillPledge; dark request card on My SkillPledge | |
+| 11.10 | Click *Help with …* | Offer page with "Anna asked you…" banner and the skill preselected | |
+| 11.11 | Pledge | The request becomes *Pledged* for Ben and for Anna | |
+| 11.12 | Decline another request | *Declined*; the menu number disappears when nothing is waiting | |
+| 11.13 | Offer page: click skill tiles, drag the slider, click "20 h" | Tile turns lime with ✓, big number animates, the ticket on the right changes, the hint shows how much of the skill you cover | |
+| 11.14 | Hover a project or student card with the mouse | The card tilts towards the mouse with a soft lime light; no "View" text on the cursor | |
+| 11.15 | Open Projects, Students, My SkillPledge, Post a project | Big outlined word behind the title that moves when you scroll; blocks fade in | |
+| 11.16 | Not your project: open `/HelpRequests/Create?toUserId=nobody` | "Page not found" | |
+
 ## 9. Errors
 
 | # | Steps | Expected result | ✅/❌ |

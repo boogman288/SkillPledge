@@ -22,6 +22,7 @@ public class DashboardController(ApplicationDbContext context, UserManager<Ident
             MyProjects = await context.Projects
                 .AsNoTracking()
                 .Include(p => p.SkillsNeeded)
+                .Include(p => p.SkillGoals)
                 .Include(p => p.Pledges)
                 .Where(p => p.OwnerId == userId)
                 .OrderByDescending(p => p.CreatedAt)
@@ -56,11 +57,37 @@ public class DashboardController(ApplicationDbContext context, UserManager<Ident
             .AsNoTracking()
             .Include(p => p.Owner)
             .Include(p => p.SkillsNeeded)
+            .Include(p => p.SkillGoals)
             .Include(p => p.Pledges)
             .Where(p => savedIds.Contains(p.Id))
             .AsSplitQuery()
             .ToListAsync();
         model.Saved = savedProjects.OrderBy(p => savedIds.IndexOf(p.Id)).ToList();
+        // Help requests: for me (with the project for its hours) and the ones I sent
+        model.RequestsForMe = (await context.HelpRequests
+                .AsNoTracking()
+                .Include(r => r.Project).ThenInclude(p => p!.Owner)
+                .Include(r => r.Project).ThenInclude(p => p!.SkillGoals)
+                .Include(r => r.Project).ThenInclude(p => p!.Pledges)
+                .Include(r => r.Skill)
+                .Where(r => r.ToUserId == userId)
+                .OrderByDescending(r => r.CreatedAt)
+                .AsSplitQuery()
+                .ToListAsync())
+            .OrderBy(r => r.Status == HelpRequestStatus.Pending ? 0 : 1)
+            .ThenByDescending(r => r.CreatedAt)
+            .Take(12)
+            .ToList();
+        model.RequestsSent = await context.HelpRequests
+            .AsNoTracking()
+            .Include(r => r.Project)
+            .Include(r => r.Skill)
+            .Include(r => r.ToUser)
+            .Where(r => r.FromUserId == userId)
+            .OrderByDescending(r => r.CreatedAt)
+            .Take(12)
+            .ToListAsync();
+
         model.UserId = userId ?? string.Empty;
         model.Recommended = await GetRecommendationsAsync(userId, model.MySkillIds);
 
@@ -83,6 +110,7 @@ public class DashboardController(ApplicationDbContext context, UserManager<Ident
             .AsNoTracking()
             .Include(p => p.Owner)
             .Include(p => p.SkillsNeeded)
+            .Include(p => p.SkillGoals)
             .Include(p => p.Pledges)
             .Where(p => p.OwnerId != userId
                         && p.Status == ProjectStatus.Open

@@ -5,7 +5,7 @@
     var returnUrl = Url.Action("Index", "Dashboard");
 }
 
-<div class="sp-page-head d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+<div data-bg-word="MY SPACE" class="sp-page-head d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
     <div>
         <p class="sp-eyebrow mb-2">Your space</p>
         <h1 class="sp-display mb-0" data-split>My SkillPledge</h1>
@@ -31,29 +31,86 @@
     </div>
 }
 
+@* ---------- Owners asking me for help ---------- *@
+@if (Model.RequestsForMe.Any())
+{
+    <section class="sp-requests mb-5" id="requests">
+        <div class="d-flex flex-wrap align-items-baseline gap-2 mb-3">
+            <h2 class="h4 mb-0">Requests for you</h2>
+            @if (Model.OpenRequestsForMe > 0)
+            {
+                <span class="badge rounded-pill sp-badge-lime">@Model.OpenRequestsForMe new</span>
+            }
+        </div>
+        <div class="row row-cols-1 row-cols-lg-2 g-3">
+            @foreach (var request in Model.RequestsForMe)
+            {
+                var project = request.Project!;
+                var open = request.Status == HelpRequestStatus.Pending;
+                var stillNeeded = project.HoursStillNeeded(request.SkillId);
+                <div class="col">
+                    <article class="sp-request-card h-100 @(open ? "is-open" : "is-answered")" data-reveal>
+                        <div class="d-flex align-items-center gap-2 mb-2 small">
+                            <partial name="_Avatar" model="new UserLinkModel(request.FromUserId, project.Owner?.UserName)" />
+                            <span><partial name="_UserLink" model="new UserLinkModel(request.FromUserId, project.Owner?.UserName)" /> asks you</span>
+                            <span class="ms-auto"><partial name="_RequestStatus" model="request.Status" /></span>
+                        </div>
+                        <h3 class="sp-request-title">
+                            Help with <span class="sp-request-skill">@request.Skill?.Name</span>
+                            <span class="d-block sp-request-project">for <a asp-controller="Projects" asp-action="Details" asp-route-id="@project.Id">@project.Title</a></span>
+                        </h3>
+                        @if (!string.IsNullOrWhiteSpace(request.Message))
+                        {
+                            <p class="sp-request-message">“@request.Message”</p>
+                        }
+                        <div class="d-flex flex-wrap align-items-center gap-2 mt-auto pt-2">
+                            @if (open && project.AcceptsPledges())
+                            {
+                                <a asp-controller="Pledges" asp-action="Create" asp-route-projectId="@project.Id" asp-route-skillId="@request.SkillId"
+                                   class="btn btn-primary btn-sm">Help with @request.Skill?.Name →</a>
+                                <form asp-controller="HelpRequests" asp-action="Decline" asp-route-id="@request.Id" method="post">
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm">Decline</button>
+                                </form>
+                            }
+                            else if (open)
+                            {
+                                <span class="small text-muted">This project does not accept pledges any more.</span>
+                            }
+                            @if (stillNeeded is int hours)
+                            {
+                                <span class="small text-muted ms-auto">@(hours > 0 ? $"{hours} h still needed" : "goal reached")</span>
+                            }
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    </section>
+}
+
 @* My totals *@
 <div class="row row-cols-2 row-cols-md-4 g-3 mb-5 text-center">
     <div class="col">
-        <div class="sp-stat">
-            <div class="sp-stat-number">@Model.MyProjects.Count</div>
+        <div class="sp-stat" data-reveal>
+            <div class="sp-stat-number" data-count-up>@Model.MyProjects.Count</div>
             <div class="sp-stat-label">My projects</div>
         </div>
     </div>
     <div class="col">
-        <div class="sp-stat">
-            <div class="sp-stat-number">@Model.HoursReceived</div>
+        <div class="sp-stat" data-reveal>
+            <div class="sp-stat-number" data-count-up>@Model.HoursReceived</div>
             <div class="sp-stat-label">Accepted hours for my projects</div>
         </div>
     </div>
     <div class="col">
-        <div class="sp-stat">
-            <div class="sp-stat-number">@Model.MyPledges.Count</div>
+        <div class="sp-stat" data-reveal>
+            <div class="sp-stat-number" data-count-up>@Model.MyPledges.Count</div>
             <div class="sp-stat-label">My pledges</div>
         </div>
     </div>
     <div class="col">
-        <div class="sp-stat">
-            <div class="sp-stat-number">@Model.HoursOffered</div>
+        <div class="sp-stat" data-reveal>
+            <div class="sp-stat-number" data-count-up>@Model.HoursOffered</div>
             <div class="sp-stat-label">Hours I offered</div>
         </div>
     </div>
@@ -147,6 +204,41 @@ else
                 <div style="max-width: 500px">
                     <partial name="_SkillsProgress" model="project" />
                 </div>
+            </div>
+        }
+    </div>
+}
+
+@* ---------- Requests I sent ---------- *@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1" id="sent">
+    <h2 class="h4 mb-0">Requests you sent</h2>
+    <a asp-controller="Students" asp-action="Index" class="btn btn-outline-primary btn-sm">Find students</a>
+</div>
+<p class="text-muted small mb-3">Ask a student with the right skill to help with your project – from the Students page or their profile.</p>
+@if (!Model.RequestsSent.Any())
+{
+    <div class="alert alert-light border mb-5">You have not asked anyone yet.</div>
+}
+else
+{
+    <div class="list-group mb-5">
+        @foreach (var request in Model.RequestsSent)
+        {
+            <div class="list-group-item d-flex flex-wrap align-items-center gap-2">
+                <partial name="_Avatar" model="new UserLinkModel(request.ToUserId, request.ToUser?.UserName)" />
+                <div class="flex-grow-1 min-w-0">
+                    <partial name="_UserLink" model="new UserLinkModel(request.ToUserId, request.ToUser?.UserName)" />
+                    <span class="text-muted small">· @request.Skill?.Name for</span>
+                    <a asp-controller="Projects" asp-action="Details" asp-route-id="@request.ProjectId" class="small">@request.Project?.Title</a>
+                    <div class="small text-muted">@request.CreatedAt.ToString("d MMM yyyy")</div>
+                </div>
+                <partial name="_RequestStatus" model="request.Status" />
+                @if (request.Status == HelpRequestStatus.Pending)
+                {
+                    <form asp-controller="HelpRequests" asp-action="Cancel" asp-route-id="@request.Id" method="post">
+                        <button type="submit" class="btn btn-link btn-sm text-muted p-0 ms-2">Cancel</button>
+                    </form>
+                }
             </div>
         }
     </div>

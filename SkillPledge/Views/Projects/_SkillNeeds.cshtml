@@ -1,0 +1,55 @@
+@model Project
+
+@* Skills needed: one row per skill with its own hours goal (optional), and a shortcut per skill *@
+@{
+    var isOwner = ViewData["IsOwner"] is true;
+    var isLoggedIn = User.Identity?.IsAuthenticated == true;
+    var canPledge = !isOwner && Model.AcceptsPledges();
+}
+
+<ul class="sp-needs list-unstyled mb-0">
+    @foreach (var skill in Model.SkillsNeeded.OrderBy(s => s.Name))
+    {
+        var covered = Model.IsSkillCovered(skill.Id);
+        var goal = Model.HoursGoalFor(skill.Id);
+        var done = Model.HoursFor(skill.Id);
+        var percent = Model.SkillGoalPercent(skill.Id);
+        var full = goal is not null && done >= goal;
+        <li class="sp-need @(full || (goal is null && covered) ? "is-done" : "")" data-reveal>
+            <div class="sp-need-head">
+                <span class="sp-need-check" aria-hidden="true">@(full || (goal is null && covered) ? "✓" : "")</span>
+                <span class="sp-need-name">@skill.Name</span>
+                <span class="sp-need-hours">
+                    @if (goal is not null)
+                    {
+                        <strong>@done</strong><text> / @goal h</text>
+                    }
+                    else if (done > 0)
+                    {
+                        <strong>@done</strong><text> h</text>
+                    }
+                    else
+                    {
+                        <span class="text-muted">no hours set</span>
+                    }
+                </span>
+                @if (isOwner && !full && Model.AcceptsPledges())
+                {
+                    <a class="sp-need-action" asp-controller="Students" asp-action="Index" asp-route-skillId="@skill.Id" asp-route-forProject="@Model.Id"
+                       title="Find students who offer @skill.Name">Find a student <span aria-hidden="true">→</span></a>
+                }
+                else if (canPledge && !full)
+                {
+                    <a class="sp-need-action" asp-controller="Pledges" asp-action="Create" asp-route-projectId="@Model.Id" asp-route-skillId="@skill.Id"
+                       title="Offer @skill.Name">@(isLoggedIn ? "Offer" : "Log in to offer") <span aria-hidden="true">→</span></a>
+                }
+            </div>
+            @if (goal is not null)
+            {
+                <div class="progress sp-need-bar" role="progressbar" aria-label="@skill.Name hours" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar" style="width: @(percent)%"></div>
+                </div>
+            }
+        </li>
+    }
+</ul>

@@ -8,6 +8,14 @@ public class DashboardViewModel
     public List<Project> MyProjects { get; set; } = [];
     public List<Pledge> MyPledges { get; set; } = [];
 
+    // Owners asked me to help (open requests first)
+    public List<HelpRequest> RequestsForMe { get; set; } = [];
+
+    // Requests I sent to other students for my projects
+    public List<HelpRequest> RequestsSent { get; set; } = [];
+
+    public int OpenRequestsForMe => RequestsForMe.Count(r => r.Status == HelpRequestStatus.Pending);
+
     // Projects I saved for later (newest first)
     public List<Project> Saved { get; set; } = [];
 

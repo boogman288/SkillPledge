@@ -14,7 +14,7 @@
     };
 }
 
-<header class="sp-page-head d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+<header data-bg-word="PROJECTS" class="sp-page-head d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
     <div>
         <p class="sp-eyebrow mb-2">Explore · @Model.Projects.Count @(Model.Projects.Count == 1 ? "project" : "projects")</p>
         <h1 class="sp-display mb-0" data-split>Projects</h1>
@@ -24,6 +24,19 @@
         <a asp-action="Create" class="btn btn-primary btn-lg" data-magnetic>Post a project</a>
     }
 </header>
+
+@* Skills ticker: what students need right now *@
+<div class="sp-ticker sp-ticker-slim" aria-hidden="true">
+    <div class="sp-ticker-track">
+        @for (var round = 0; round < 2; round++)
+        {
+            foreach (var skill in Model.Skills)
+            {
+                <span>@skill.Name</span><span>✦</span>
+            }
+        }
+    </div>
+</div>
 
 <form asp-action="Index" method="get" class="row g-2 mb-4">
     <div class="col-md-3">

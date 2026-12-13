@@ -16,6 +16,7 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.Requ
 builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<ProfileLookup>();
 builder.Services.AddScoped<SavedLookup>();
+builder.Services.AddScoped<HelpRequestInbox>();
 builder.Services.AddSingleton<ProjectImageStore>();
 
 var app = builder.Build();

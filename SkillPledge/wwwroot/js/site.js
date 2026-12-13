@@ -166,12 +166,36 @@ document.querySelectorAll('[data-counter][maxlength]').forEach((field) => {
         showImage(removeImage && removeImage.checked ? null : originalImage);
     };
 
-    const goal = field('goal');
-    if (goal) {
-        goal.addEventListener('input', () => {
-            part('goal').textContent = goal.value && Number(goal.value) > 0 ? goal.value : '–';
+    // Hours per skill: only rows of selected skills are shown and sent; the preview shows the total
+    const hoursRows = [...form.querySelectorAll('[data-skill-hours-row]')];
+    const hoursEmpty = form.querySelector('[data-skill-hours-empty]');
+    const updateGoal = () => {
+        const total = hoursRows
+            .filter((row) => !row.hidden)
+            .reduce((sum, row) => sum + Math.max(0, Number(row.querySelector('input').value) || 0), 0);
+        part('goal').textContent = total > 0 ? total : '–';
+    };
+    const updateHoursRows = () => {
+        let any = false;
+        hoursRows.forEach((row) => {
+            const checkbox = form.querySelector(`#skill-${row.dataset.skillHoursRow}`);
+            const show = Boolean(checkbox && checkbox.checked);
+            const wasHidden = row.hidden;
+            row.hidden = !show;
+            row.querySelector('input').disabled = !show;
+            if (show && wasHidden) {
+                row.classList.remove('is-new');
+                void row.offsetWidth;
+                row.classList.add('is-new');
+            }
+            any = any || show;
         });
-    }
+        if (hoursEmpty) {
+            hoursEmpty.hidden = any;
+        }
+        updateGoal();
+    };
+    hoursRows.forEach((row) => row.querySelector('input').addEventListener('input', updateGoal));
 
     title.addEventListener('input', updateText);
     description.addEventListener('input', updateText);
@@ -182,36 +206,147 @@ document.querySelectorAll('[data-counter][maxlength]').forEach((field) => {
     if (removeImage) {
         removeImage.addEventListener('change', () => showImage(uploadedImage || (removeImage.checked ? null : originalImage)));
     }
-    form.querySelectorAll('input[name="SelectedSkillIds"]').forEach((input) => input.addEventListener('change', updateSkills));
+    form.querySelectorAll('input[name="SelectedSkillIds"]').forEach((input) => {
+        input.addEventListener('change', updateSkills);
+        input.addEventListener('change', updateHoursRows);
+    });
 
     updateText();
     updateCategory();
     updateDeadline();
+    updateHoursRows();
 })();
 
-// Hours slider, number field and quick buttons on the pledge form stay in sync
+// Pledge form: hours slider, big number, quick buttons and number field stay in sync;
+// the ticket on the right shows the chosen skill and hours; a hint compares with what the skill still needs
 (() => {
     const range = document.querySelector('[data-hours-range]');
     const input = document.querySelector('[data-hours-input]');
     if (!range || !input) {
         return;
     }
+    const form = range.closest('form');
+    const display = document.querySelector('[data-hours-display]');
+    const ticketHours = document.querySelector('[data-ticket-hours]');
+    const ticketSkill = document.querySelector('[data-ticket-skill]');
+    const hint = document.querySelector('[data-hours-hint]');
+    const presets = [...document.querySelectorAll('[data-hours-preset]')];
+    const skills = [...form.querySelectorAll('input[name="SkillId"]')];
 
-    const set = (value) => {
+    const bump = (element) => {
+        if (!element) {
+            return;
+        }
+        element.classList.remove('is-bump');
+        void element.offsetWidth;
+        element.classList.add('is-bump');
+    };
+
+    const updateHint = () => {
+        if (!hint) {
+            return;
+        }
+        const hours = Number(input.value) || 0;
+        const skill = skills.find((s) => s.checked);
+        const still = skill && skill.dataset.still !== '' ? Number(skill.dataset.still) : null;
+        if (!skill) {
+            hint.textContent = '';
+        } else if (still === null) {
+            hint.textContent = `${hours} h of ${skill.dataset.skillName} – about ${Math.max(1, Math.round(hours / 2))} evening${hours > 3 ? 's' : ''} of 2 hours.`;
+        } else if (still === 0) {
+            hint.textContent = `${skill.dataset.skillName} reached its goal – your extra hours are a bonus.`;
+        } else if (hours >= still) {
+            hint.textContent = `🎉 This covers everything ${skill.dataset.skillName} still needs (${still} h).`;
+        } else {
+            hint.textContent = `This covers ${Math.round(hours * 100 / still)}% of the ${still} h ${skill.dataset.skillName} still needs.`;
+        }
+    };
+
+    const show = (hours, animate) => {
+        range.style.setProperty('--fill', `${((hours - 1) / 199) * 100}%`);
+        if (display && display.textContent !== String(hours)) {
+            display.textContent = hours;
+            if (animate) {
+                bump(display);
+            }
+        }
+        if (ticketHours) {
+            ticketHours.textContent = hours;
+        }
+        presets.forEach((button) => button.classList.toggle('is-active', Number(button.dataset.hoursPreset) === hours));
+        updateHint();
+    };
+
+    const set = (value, animate) => {
         const hours = Math.min(200, Math.max(1, Number(value) || 1));
         range.value = hours;
         input.value = hours;
+        show(hours, animate);
     };
 
-    range.addEventListener('input', () => { input.value = range.value; });
+    range.addEventListener('input', () => { input.value = range.value; show(Number(range.value), false); });
     input.addEventListener('input', () => {
         if (input.value !== '') {
-            range.value = Math.min(200, Math.max(1, Number(input.value)));
+            const hours = Math.min(200, Math.max(1, Number(input.value)));
+            range.value = hours;
+            show(hours, true);
         }
     });
-    input.addEventListener('change', () => set(input.value));
-    document.querySelectorAll('[data-hours-preset]').forEach((button) => {
-        button.addEventListener('click', () => set(button.dataset.hoursPreset));
+    input.addEventListener('change', () => set(input.value, true));
+    presets.forEach((button) => button.addEventListener('click', () => set(button.dataset.hoursPreset, true)));
+
+    skills.forEach((skill) => skill.addEventListener('change', () => {
+        if (ticketSkill) {
+            ticketSkill.textContent = skill.dataset.skillName;
+            bump(ticketSkill);
+        }
+        updateHint();
+    }));
+
+    // Sending: the button fills up while the page posts
+    form.addEventListener('submit', () => {
+        const button = form.querySelector('.sp-send-btn');
+        if (button && (!window.jQuery || !window.jQuery(form).valid || window.jQuery(form).valid())) {
+            button.classList.add('is-sending');
+        }
+    });
+
+    set(input.value, false);
+})();
+
+// "Ask for help" form: show the skills of the chosen project, preselect the first free one
+(() => {
+    const form = document.querySelector('[data-request-form]');
+    if (!form) {
+        return;
+    }
+    const hint = form.querySelector('[data-request-hint]');
+    const groups = [...form.querySelectorAll('[data-request-skills]')];
+
+    const show = (projectId) => {
+        groups.forEach((group) => {
+            const active = group.dataset.requestSkills === projectId;
+            group.hidden = !active;
+            group.querySelectorAll('input[name="SkillId"]').forEach((input) => {
+                input.disabled = !active || input.hasAttribute('data-blocked');
+                if (!active) {
+                    input.checked = false;
+                }
+            });
+            if (active && !group.querySelector('input:checked')) {
+                const first = group.querySelector('input[name="SkillId"]:not([data-blocked])');
+                if (first) {
+                    first.checked = true;
+                }
+            }
+        });
+        if (hint) {
+            hint.hidden = Boolean(projectId);
+        }
+    };
+
+    form.querySelectorAll('[data-request-project]').forEach((radio) => {
+        radio.addEventListener('change', () => show(radio.value));
     });
 })();
 

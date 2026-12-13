@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SkillPledge.Data;
@@ -7,10 +8,11 @@ using SkillPledge.ViewModels;
 namespace SkillPledge.Controllers;
 
 // Community directory: every student with a profile, their skills and how much they helped
-public class StudentsController(ApplicationDbContext context) : Controller
+public class StudentsController(ApplicationDbContext context, UserManager<IdentityUser> userManager) : Controller
 {
-    // GET: /Students?search=...&skillId=...&country=...
-    public async Task<IActionResult> Index(string? search, int? skillId, string? country)
+    // GET: /Students?search=...&skillId=...&country=...&forProject=5
+    // forProject: the owner looks for help for one of their projects (from the project page)
+    public async Task<IActionResult> Index(string? search, int? skillId, string? country, int? forProject)
     {
         IQueryable<StudentProfile> query = context.StudentProfiles
             .AsNoTracking()
@@ -60,8 +62,14 @@ public class StudentsController(ApplicationDbContext context) : Controller
             .ThenBy(s => s.Profile.DisplayName)
             .ToList();
 
+        var userId = userManager.GetUserId(User);
         var model = new StudentsViewModel
         {
+            UserId = userId,
+            ForProject = forProject is null || userId is null
+                ? null
+                : await context.Projects.AsNoTracking()
+                    .FirstOrDefaultAsync(p => p.Id == forProject && p.OwnerId == userId),
             Students = students,
             Search = search,
             SkillId = skillId,

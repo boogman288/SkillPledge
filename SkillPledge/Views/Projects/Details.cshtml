@@ -60,15 +60,21 @@
         }
 
         <div class="d-flex align-items-center gap-2 flex-wrap mb-3">
-            <h1 class="mb-0">@Model.Title</h1>
+            <h1 class="mb-0 sp-detail-title" data-split>@Model.Title</h1>
             <partial name="_StatusBadge" model="Model.Status" />
         </div>
 
         <p class="sp-lead-text" style="white-space: pre-line">@Model.Description</p>
 
-        <h2 class="h5 mt-4 mb-2">Skills needed</h2>
+        <div class="d-flex justify-content-between align-items-baseline mt-4 mb-2">
+            <h2 class="h5 mb-0">Skills needed</h2>
+            @if (Model.HasGoal())
+            {
+                <span class="small text-muted">@Model.GoalHoursDone() of @Model.GoalHours() hours</span>
+            }
+        </div>
         <div class="mb-5">
-            <partial name="_SkillChips" model="Model" />
+            <partial name="_SkillNeeds" model="Model" view-data="@(new ViewDataDictionary(ViewData) { ["IsOwner"] = isOwner })" />
         </div>
 
         @* Phones: progress and the main button right here (the sidebar only comes at the end) *@
@@ -171,7 +177,7 @@
                     var statusClass = pledge.Status == PledgeStatus.Pending ? "sp-pledge-card-pending"
                         : pledge.Status == PledgeStatus.Declined ? "sp-pledge-card-declined"
                         : "";
-                    <div class="sp-pledge-card @statusClass">
+                    <div class="sp-pledge-card @statusClass" data-reveal>
                         <partial name="_Avatar" model="new UserLinkModel(pledge.UserId, pledge.User?.UserName)" />
                         <div class="flex-grow-1 min-w-0">
                             <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
@@ -243,7 +249,7 @@
             <div class="d-flex flex-column gap-3 mb-4">
                 @foreach (var comment in Model.Comments.OrderByDescending(c => c.CreatedAt))
                 {
-                    <div class="sp-comment d-flex gap-3">
+                    <div class="sp-comment d-flex gap-3" data-reveal>
                         <partial name="_Avatar" model="new UserLinkModel(comment.UserId, comment.User?.UserName)" />
                         <div class="flex-grow-1 min-w-0">
                             <div class="d-flex justify-content-between align-items-center gap-2 mb-1">

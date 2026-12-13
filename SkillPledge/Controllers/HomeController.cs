@@ -27,6 +27,7 @@ namespace SkillPledge.Controllers
                     .AsNoTracking()
                     .Include(p => p.Owner)
                     .Include(p => p.SkillsNeeded)
+                    .Include(p => p.SkillGoals)
                     .Include(p => p.Pledges)
                     .Where(p => p.Status == ProjectStatus.Open && p.Deadline >= today)
                     .OrderByDescending(p => p.CreatedAt)
@@ -86,6 +87,7 @@ namespace SkillPledge.Controllers
             var openProjects = await context.Projects
                 .AsNoTracking()
                 .Include(p => p.SkillsNeeded)
+                .Include(p => p.SkillGoals)
                 .Include(p => p.Pledges)
                 .Where(p => p.Status == ProjectStatus.Open && p.Deadline >= today)
                 .AsSplitQuery()

@@ -45,6 +45,11 @@
     {
         <a asp-action="Edit" class="btn btn-primary align-self-start" data-magnetic>Edit profile</a>
     }
+    else
+    {
+        <a asp-controller="HelpRequests" asp-action="Create" asp-route-toUserId="@Model.UserId"
+           class="btn btn-primary align-self-start" data-magnetic>🙋 Ask for help</a>
+    }
 </section>
 
 @* Numbers *@

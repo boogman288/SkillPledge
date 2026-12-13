@@ -11,6 +11,12 @@ public class StudentsViewModel
     public string? Country { get; set; }
     public List<Skill> Skills { get; set; } = [];
     public List<string> Countries { get; set; } = [];
+
+    // Logged-in student (no "Ask for help" on your own card)
+    public string? UserId { get; set; }
+
+    // Set when an owner looks for help for this project of theirs
+    public Project? ForProject { get; set; }
 }
 
 // One student on the Students page with their numbers
