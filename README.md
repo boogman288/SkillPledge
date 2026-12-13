@@ -133,6 +133,13 @@ Migration: `Add-Migration AddSavedUpdatesGoalsProfileSkills -OutputDir Data/Migr
 **Database:** this adds the tables `ProjectSkillGoals` and `HelpRequests` and removes the column `Projects.HoursGoal` (the demo projects get hours per skill from the seeder).
 Migration: `Add-Migration AddHelpRequestsAndSkillGoals -OutputDir Data/Migrations`.
 
+## Demo video on the login page
+
+Under the login card there is a **▶ Watch the demo** button. It opens a pop-up with a 3-minute screen recording of the real site (mouse, typing and captions): home page, browsing projects, a project page, logging in, offering knowledge, saving projects, finding students, asking for help, accepting a pledge, posting a project and dark mode. Chapters next to the video jump to each part.
+
+- Files: `wwwroot/media/skillpledge-demo.mp4` (H.264, about 8 MB) and `skillpledge-demo-poster.jpg`
+- Button and player: `Views/Shared/_DemoVideo.cshtml` (chapter times are listed there), shown from `_Layout.cshtml` on the login page only
+
 ## How to run
 
 ### Windows lab computer

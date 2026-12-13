@@ -1105,6 +1105,206 @@
 }
 
 /* ======================================================================
+   "Watch the demo" button (login page) and the video pop-up
+   ====================================================================== */
+.sp-demo-cta {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.6rem;
+}
+
+.sp-demo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.55rem 1.4rem 0.55rem 0.55rem;
+  background: var(--sp-ink);
+  color: var(--sp-paper);
+  text-align: left;
+  box-shadow: 0 10px 30px rgba(45, 49, 38, 0.2);
+  transition: transform 0.35s var(--sp-ease-out), box-shadow 0.35s ease;
+}
+
+.sp-demo-btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 40px rgba(45, 49, 38, 0.3);
+}
+
+.sp-demo-btn:focus-visible {
+  outline: 3px solid var(--sp-lime);
+  outline-offset: 3px;
+}
+
+.sp-demo-play {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--sp-lime);
+  color: var(--sp-ink);
+  display: grid;
+  place-items: center;
+  transition: transform 0.35s var(--sp-ease-out);
+}
+
+.sp-demo-play svg {
+  margin-left: 3px;
+}
+
+.sp-demo-play::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--sp-lime);
+  animation: sp-demo-ring 2s ease-out infinite;
+}
+
+@keyframes sp-demo-ring {
+  from { transform: scale(1); opacity: 0.9; }
+  to { transform: scale(1.7); opacity: 0; }
+}
+
+.sp-demo-btn:hover .sp-demo-play {
+  transform: scale(1.1);
+}
+
+.sp-demo-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.sp-demo-text strong {
+  font-family: "Archivo", system-ui, sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.sp-demo-text small {
+  font-size: 0.78rem;
+  color: rgba(244, 243, 241, 0.65);
+}
+
+.sp-demo-modal .modal-content {
+  background: var(--sp-ink);
+  color: var(--sp-paper);
+  border: 0;
+  border-radius: var(--sp-radius);
+  padding: 1.3rem 1.5rem 1.1rem;
+}
+
+.sp-demo-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.sp-demo-modal .sp-demo-title {
+  font-family: "Archivo", system-ui, sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  color: var(--sp-paper);
+  text-align: left;
+  margin: 0;
+}
+
+.sp-demo-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 1.2rem;
+  align-items: start;
+}
+
+.sp-demo-player {
+  border-radius: 14px;
+  overflow: hidden;
+  background: #000;
+  aspect-ratio: 16 / 10;
+}
+
+.sp-demo-player video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sp-demo-chapters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.sp-demo-chapters button {
+  width: 100%;
+  display: flex;
+  gap: 0.7rem;
+  align-items: baseline;
+  text-align: left;
+  border: 0;
+  border-radius: 10px;
+  padding: 0.5rem 0.7rem;
+  background: transparent;
+  color: rgba(244, 243, 241, 0.75);
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.3s var(--sp-ease-out);
+}
+
+.sp-demo-chapters button:hover {
+  background: rgba(244, 243, 241, 0.08);
+  color: var(--sp-paper);
+  transform: translateX(3px);
+}
+
+.sp-demo-chapters button.is-active {
+  background: var(--sp-lime);
+  color: var(--sp-ink);
+}
+
+.sp-demo-time {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  font-weight: 800;
+  opacity: 0.7;
+  min-width: 2.3rem;
+}
+
+.sp-demo-note {
+  font-size: 0.8rem;
+  color: rgba(244, 243, 241, 0.55);
+  margin: 0.9rem 0 0;
+}
+
+@media (max-width: 991.98px) {
+  .sp-demo-body {
+    grid-template-columns: 1fr;
+  }
+
+  .sp-demo-chapters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+html[data-bs-theme="dark"] .sp-demo-btn,
+html[data-bs-theme="dark"] .sp-demo-modal .modal-content {
+  background: #14160f;
+  box-shadow: 0 0 0 1px rgba(203, 249, 2, 0.2);
+}
+
+/* ======================================================================
    Dark mode
    ====================================================================== */
 html[data-bs-theme="dark"] .sp-page-head[data-bg-word]::before {
@@ -1203,6 +1403,7 @@ html[data-bs-theme="dark"] .sp-ticket-tear {
   .sp-ticket-emoji,
   .sp-asked-icon,
   .sp-nav-badge,
+  .sp-demo-play::after,
   .sp-sidebar > *,
   .is-bump,
   .sp-skill-hours-row.is-new {
