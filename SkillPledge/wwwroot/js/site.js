@@ -328,13 +328,13 @@ document.querySelectorAll('[data-counter][maxlength]').forEach((field) => {
             const active = group.dataset.requestSkills === projectId;
             group.hidden = !active;
             group.querySelectorAll('input[name="SkillId"]').forEach((input) => {
-                input.disabled = !active || input.hasAttribute('data-blocked');
+                input.disabled = !active || input.dataset.blocked === 'true';
                 if (!active) {
                     input.checked = false;
                 }
             });
             if (active && !group.querySelector('input:checked')) {
-                const first = group.querySelector('input[name="SkillId"]:not([data-blocked])');
+                const first = group.querySelector('input[name="SkillId"][data-blocked="false"]');
                 if (first) {
                     first.checked = true;
                 }
