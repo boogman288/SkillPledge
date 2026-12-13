@@ -171,6 +171,16 @@ Demo students (all `Demo123!`): `anna@`, `ben@`, `luka@`, `zuzana@`, `kacper@`, 
 | 11.15 | Open Projects, Students, My SkillPledge, Post a project | Big outlined word behind the title that moves when you scroll; blocks fade in | |
 | 11.16 | Not your project: open `/HelpRequests/Create?toUserId=nobody` | "Page not found" | |
 
+## 12. Demo video
+
+| # | Steps | Expected result | ✅/❌ |
+|---|---|---|---|
+| 12.1 | Log out, open Login | "Watch the demo" button under the login card, with a pulsing play icon | |
+| 12.2 | Click it | Dark pop-up, the video starts playing | |
+| 12.3 | Click the chapter "Ask a student for help" | The video jumps there; that chapter turns lime | |
+| 12.4 | Press Esc or ✕ | The pop-up closes and the video stops | |
+| 12.5 | Open Register | No demo button there | |
+
 ## 9. Errors
 
 | # | Steps | Expected result | ✅/❌ |

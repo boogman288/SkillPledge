@@ -350,6 +350,44 @@ document.querySelectorAll('[data-counter][maxlength]').forEach((field) => {
     });
 })();
 
+// Demo video pop-up: plays when opened, pauses when closed; chapters jump and follow the video
+(() => {
+    const modal = document.getElementById('sp-demo-modal');
+    const video = modal && modal.querySelector('[data-demo-video]');
+    if (!video) {
+        return;
+    }
+    const buttons = [...modal.querySelectorAll('[data-demo-seek]')];
+
+    const play = () => {
+        const attempt = video.play();
+        if (attempt && attempt.catch) {
+            attempt.catch(() => { /* the user can press play */ });
+        }
+    };
+
+    modal.addEventListener('shown.bs.modal', play);
+    modal.addEventListener('hidden.bs.modal', () => video.pause());
+
+    buttons.forEach((button) => button.addEventListener('click', () => {
+        video.currentTime = Number(button.dataset.demoSeek);
+        play();
+    }));
+
+    video.addEventListener('timeupdate', () => {
+        let active = 0;
+        buttons.forEach((button, i) => {
+            if (video.currentTime + 0.3 >= Number(button.dataset.demoSeek)) {
+                active = i;
+            }
+        });
+        buttons.forEach((button, i) => {
+            button.classList.toggle('is-active', i === active);
+            button.setAttribute('aria-current', i === active ? 'true' : 'false');
+        });
+    });
+})();
+
 // Pop-up messages ("toasts") after an action: show, then hide on their own
 document.querySelectorAll('.toast[data-sp-toast]').forEach((element) => {
     if (window.bootstrap) {

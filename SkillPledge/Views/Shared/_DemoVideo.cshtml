@@ -1,0 +1,65 @@
+@* "Watch the demo" button with a pop-up player: a recorded walkthrough of every feature, with chapters.
+   The video lives in wwwroot/media; re-record it when the site changes a lot. *@
+@{
+    // (seconds, title) – must match the recording
+    var chapters = new (int Seconds, string Title)[]
+    {
+        (0, "Home page"),
+        (34, "Browse projects"),
+        (46, "Project page"),
+        (55, "Log in"),
+        (64, "Offer your knowledge"),
+        (93, "Save projects and find students"),
+        (106, "Ask a student for help"),
+        (124, "Accept a pledge"),
+        (134, "Post a project"),
+        (161, "Dark mode")
+    };
+}
+
+<div class="sp-demo-cta">
+    <button type="button" class="sp-demo-btn" data-bs-toggle="modal" data-bs-target="#sp-demo-modal">
+        <span class="sp-demo-play" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+        </span>
+        <span class="sp-demo-text">
+            <strong>Watch the demo</strong>
+            <small>Every feature in 3 minutes · no account needed</small>
+        </span>
+    </button>
+</div>
+
+<div class="modal fade sp-demo-modal" id="sp-demo-modal" tabindex="-1" aria-labelledby="sp-demo-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl modal-fullscreen-md-down">
+        <div class="modal-content">
+            <div class="sp-demo-head">
+                <div>
+                    <p class="sp-eyebrow sp-eyebrow-lime mb-1">Demo</p>
+                    <h2 class="sp-demo-title" id="sp-demo-title">SkillPledge in 3 minutes</h2>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="sp-demo-body">
+                <div class="sp-demo-player">
+                    <video controls playsinline preload="none" poster="@Url.Content("~/media/skillpledge-demo-poster.jpg")" data-demo-video
+                           aria-label="Screen recording: a walkthrough of all SkillPledge features">
+                        <source src="@Url.Content("~/media/skillpledge-demo.mp4")" type="video/mp4" />
+                        Your browser cannot play this video.
+                    </video>
+                </div>
+                <ol class="sp-demo-chapters" aria-label="Chapters">
+                    @foreach (var chapter in chapters)
+                    {
+                        <li>
+                            <button type="button" data-demo-seek="@chapter.Seconds">
+                                <span class="sp-demo-time">@(chapter.Seconds / 60):@((chapter.Seconds % 60).ToString("00"))</span>
+                                <span>@chapter.Title</span>
+                            </button>
+                        </li>
+                    }
+                </ol>
+            </div>
+            <p class="sp-demo-note">A real screen recording of this site with the demo students. Click a chapter to jump to it.</p>
+        </div>
+    </div>
+</div>

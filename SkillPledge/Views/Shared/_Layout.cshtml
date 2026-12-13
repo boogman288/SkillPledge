@@ -110,6 +110,10 @@
                 </div>
             }
             @RenderBody()
+            @if (page == "/Account/Login")
+            {
+                <partial name="_DemoVideo" />
+            }
         </main>
     </div>
 
