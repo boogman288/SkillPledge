@@ -7,7 +7,7 @@
 <h1 class="mb-2">Edit profile</h1>
 <p class="text-muted mb-4">Your profile is public: other students see it when you post a project or offer your knowledge.</p>
 
-<form asp-action="Edit" method="post" style="max-width: 700px">
+<form asp-action="Edit" method="post" class="sp-form-card" style="max-width: 760px">
     <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
     <div class="mb-3">
@@ -34,6 +34,19 @@
         <input asp-for="Country" class="form-control" placeholder="e.g. Croatia" style="max-width: 320px" />
         <span asp-validation-for="Country" class="text-danger"></span>
     </div>
+
+    <fieldset class="mb-3">
+        <legend class="form-label fs-6 mb-2">My skills <span class="text-muted small">– what can you offer? Click to select</span></legend>
+        <div class="d-flex flex-wrap gap-2">
+            @foreach (var skill in Model.AvailableSkills)
+            {
+                <input type="checkbox" class="btn-check" name="SelectedSkillIds" id="my-skill-@skill.Id" value="@skill.Id"
+                       autocomplete="off" checked="@Model.SelectedSkillIds.Contains(skill.Id)" />
+                <label class="btn sp-chip-toggle" for="my-skill-@skill.Id">@skill.Name</label>
+            }
+        </div>
+        <div class="form-text">Your skills help other students find you on the Students page and we recommend matching projects.</div>
+    </fieldset>
 
     <div class="mb-3">
         <label asp-for="Bio" class="form-label">Short bio</label>

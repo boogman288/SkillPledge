@@ -75,6 +75,7 @@ public class ProjectsController(
             .Include(p => p.Pledges).ThenInclude(pl => pl.User)
             .Include(p => p.Pledges).ThenInclude(pl => pl.Skill)
             .Include(p => p.Comments).ThenInclude(c => c.User)
+            .Include(p => p.Updates)
             .AsSplitQuery()
             .FirstOrDefaultAsync(p => p.Id == id);
 
@@ -127,6 +128,7 @@ public class ProjectsController(
             Deadline = model.Deadline,
             Status = ProjectStatus.Open,
             Category = model.Category,
+            HoursGoal = model.HoursGoal,
             OwnerId = userManager.GetUserId(User)!,
             SkillsNeeded = skills
         };
@@ -175,6 +177,7 @@ public class ProjectsController(
             Deadline = project.Deadline,
             Status = project.Status,
             Category = project.Category,
+            HoursGoal = project.HoursGoal,
             SelectedSkillIds = project.SkillsNeeded.Select(s => s.Id).ToList(),
             CurrentImageUrl = images.GetUrl(project.Id)
         };
@@ -225,6 +228,7 @@ public class ProjectsController(
         project.Deadline = model.Deadline;
         project.Status = model.Status;
         project.Category = model.Category;
+        project.HoursGoal = model.HoursGoal;
 
         // Replace the needed skills with the selection
         project.SkillsNeeded.Clear();
@@ -296,6 +300,102 @@ public class ProjectsController(
 
         TempData["Success"] = $"Project \"{project.Title}\" was deleted.";
         return RedirectToAction(nameof(Index));
+    }
+
+    // POST: /Projects/ToggleSave/5 – save a project for later, or remove it again
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleSave(int id, string? returnUrl)
+    {
+        var project = await context.Projects.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
+        if (project is null)
+        {
+            return NotFound();
+        }
+
+        var userId = userManager.GetUserId(User)!;
+        var saved = await context.SavedProjects.FirstOrDefaultAsync(s => s.UserId == userId && s.ProjectId == id);
+
+        if (saved is null)
+        {
+            context.SavedProjects.Add(new SavedProject { UserId = userId, ProjectId = id });
+            TempData["Success"] = $"Saved \"{project.Title}\" – find it on My SkillPledge.";
+        }
+        else
+        {
+            context.SavedProjects.Remove(saved);
+            TempData["Success"] = $"Removed \"{project.Title}\" from your saved projects.";
+        }
+
+        await context.SaveChangesAsync();
+
+        return Url.IsLocalUrl(returnUrl)
+            ? LocalRedirect(returnUrl)
+            : RedirectToAction(nameof(Details), new { id });
+    }
+
+    // POST: /Projects/PostUpdate/5 – only the owner posts news for the backers
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> PostUpdate(int id, ProjectUpdateFormViewModel model)
+    {
+        var project = await context.Projects.FirstOrDefaultAsync(p => p.Id == id);
+        if (project is null)
+        {
+            return NotFound();
+        }
+
+        if (project.OwnerId != userManager.GetUserId(User))
+        {
+            return Forbid();
+        }
+
+        if (!ModelState.IsValid)
+        {
+            TempData["Warning"] = ModelState.Values.SelectMany(v => v.Errors).FirstOrDefault()?.ErrorMessage
+                                  ?? "Your update could not be posted.";
+            return RedirectToAction(nameof(Details), null, new { id }, "updates");
+        }
+
+        context.ProjectUpdates.Add(new ProjectUpdate
+        {
+            ProjectId = id,
+            Title = model.Title.Trim(),
+            Text = model.Text.Trim()
+        });
+        await context.SaveChangesAsync();
+
+        TempData["Success"] = "Your update was posted.";
+        return RedirectToAction(nameof(Details), null, new { id }, "updates");
+    }
+
+    // POST: /Projects/DeleteUpdate/7 – only the owner
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteUpdate(int id)
+    {
+        var update = await context.ProjectUpdates
+            .Include(u => u.Project)
+            .FirstOrDefaultAsync(u => u.Id == id);
+
+        if (update?.Project is null)
+        {
+            return NotFound();
+        }
+
+        if (update.Project.OwnerId != userManager.GetUserId(User))
+        {
+            return Forbid();
+        }
+
+        context.ProjectUpdates.Remove(update);
+        await context.SaveChangesAsync();
+
+        TempData["Success"] = "The update was deleted.";
+        return RedirectToAction(nameof(Details), null, new { id = update.ProjectId }, "updates");
     }
 
     // Loads the selected skills and adds a model error if one does not exist

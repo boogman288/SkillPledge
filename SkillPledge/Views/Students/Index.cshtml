@@ -1,0 +1,98 @@
+@model StudentsViewModel
+
+@{
+    ViewData["Title"] = "Students";
+    var filtered = !string.IsNullOrWhiteSpace(Model.Search) || Model.SkillId is not null || !string.IsNullOrWhiteSpace(Model.Country);
+    var countryOptions = Model.Countries.Select(c => new SelectListItem($"{CountryFlags.For(c)} {c}", c, c == Model.Country));
+}
+
+<header class="sp-page-head mb-4">
+    <p class="sp-eyebrow mb-2">Community</p>
+    <h1 class="sp-display mb-3" data-split>Find the knowledge you need</h1>
+    <p class="text-muted mb-0" style="max-width: 620px">
+        Students from all over Europe and the skills they offer. Looking for a designer, a developer or someone who knows the numbers? Filter by skill.
+    </p>
+</header>
+
+<form asp-action="Index" method="get" class="row g-2 mb-4" data-reveal>
+    <div class="col-md-4">
+        <input type="search" name="search" value="@Model.Search" class="form-control" placeholder="Search name, study field or university" aria-label="Search" />
+    </div>
+    <div class="col-md-3">
+        <select name="skillId" class="form-select" aria-label="Filter by skill"
+                asp-items="@(new SelectList(Model.Skills, nameof(Skill.Id), nameof(Skill.Name), Model.SkillId))">
+            <option value="">All skills</option>
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select name="country" class="form-select" aria-label="Filter by country" asp-items="countryOptions">
+            <option value="">All countries</option>
+        </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary flex-grow-1">Search</button>
+        @if (filtered)
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary" title="Clear filters">✕</a>
+        }
+    </div>
+</form>
+
+@if (!Model.Students.Any())
+{
+    <div class="sp-empty">
+        <div class="sp-empty-icon" aria-hidden="true">🧭</div>
+        <p class="mb-1 fw-semibold">No students found</p>
+        <p class="text-muted small mb-3">Try another skill, country or search word.</p>
+        <a asp-action="Index" class="btn btn-outline-primary btn-sm">Show all students</a>
+    </div>
+}
+else
+{
+    <p class="small text-muted mb-3">@Model.Students.Count @(Model.Students.Count == 1 ? "student" : "students") · sorted by hours of knowledge given</p>
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+        @foreach (var student in Model.Students)
+        {
+            var profile = student.Profile;
+            var initials = string.Concat(profile.DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+            <div class="col">
+                <article class="sp-student-card h-100" data-reveal data-cursor="Profile">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <span class="sp-avatar sp-avatar-md" aria-hidden="true">@initials</span>
+                        <div class="min-w-0">
+                            <h2 class="h5 mb-0">
+                                <a asp-controller="Profiles" asp-action="Details" asp-route-id="@profile.UserId" class="stretched-link text-decoration-none">@profile.DisplayName</a>
+                            </h2>
+                            <div class="small text-muted text-truncate">
+                                @CountryFlags.For(profile.Country) @(profile.Country ?? "Europe")
+                                @if (!string.IsNullOrWhiteSpace(profile.StudyField))
+                                {
+                                    <span>· @profile.StudyField</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(profile.University))
+                    {
+                        <p class="small mb-3">🎓 @profile.University</p>
+                    }
+                    <div class="d-flex flex-wrap gap-1 mb-3">
+                        @foreach (var skill in profile.Skills.OrderBy(s => s.Name))
+                        {
+                            <span class="badge rounded-pill border @(skill.Id == Model.SkillId ? "text-bg-success" : "text-bg-light")">@skill.Name</span>
+                        }
+                        @if (!profile.Skills.Any())
+                        {
+                            <span class="small text-muted">No skills added yet</span>
+                        }
+                    </div>
+                    <div class="sp-student-stats">
+                        <div><strong>@student.HoursGiven</strong><span>hours given</span></div>
+                        <div><strong>@student.Pledges</strong><span>@(student.Pledges == 1 ? "pledge" : "pledges")</span></div>
+                        <div><strong>@student.Projects</strong><span>@(student.Projects == 1 ? "project" : "projects")</span></div>
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+}

@@ -30,9 +30,10 @@ public class ProfilesController(ApplicationDbContext context, UserManager<Identi
             UserId = user.Id,
             UserName = user.UserName ?? "unknown",
             IsMe = user.Id == userManager.GetUserId(User),
-            Profile = await context.StudentProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == id),
+            Profile = await context.StudentProfiles.AsNoTracking().Include(p => p.Skills).FirstOrDefaultAsync(p => p.UserId == id),
             Projects = await context.Projects
                 .AsNoTracking()
+                .Include(p => p.Owner)
                 .Include(p => p.SkillsNeeded)
                 .Include(p => p.Pledges)
                 .Where(p => p.OwnerId == id)
@@ -60,7 +61,7 @@ public class ProfilesController(ApplicationDbContext context, UserManager<Identi
     public async Task<IActionResult> Edit()
     {
         var userId = userManager.GetUserId(User);
-        var profile = await context.StudentProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId);
+        var profile = await context.StudentProfiles.AsNoTracking().Include(p => p.Skills).FirstOrDefaultAsync(p => p.UserId == userId);
 
         var model = new ProfileFormViewModel
         {
@@ -68,8 +69,10 @@ public class ProfilesController(ApplicationDbContext context, UserManager<Identi
             University = profile?.University,
             StudyField = profile?.StudyField,
             Country = profile?.Country,
-            Bio = profile?.Bio
+            Bio = profile?.Bio,
+            SelectedSkillIds = profile?.Skills.Select(s => s.Id).ToList() ?? []
         };
+        await LoadSkillsAsync(model);
 
         return View(model);
     }
@@ -82,11 +85,12 @@ public class ProfilesController(ApplicationDbContext context, UserManager<Identi
     {
         if (!ModelState.IsValid)
         {
+            await LoadSkillsAsync(model);
             return View(model);
         }
 
         var userId = userManager.GetUserId(User)!;
-        var profile = await context.StudentProfiles.FirstOrDefaultAsync(p => p.UserId == userId);
+        var profile = await context.StudentProfiles.Include(p => p.Skills).FirstOrDefaultAsync(p => p.UserId == userId);
 
         if (profile is null)
         {
@@ -100,10 +104,21 @@ public class ProfilesController(ApplicationDbContext context, UserManager<Identi
         profile.Country = Clean(model.Country);
         profile.Bio = Clean(model.Bio);
 
+        // Replace the skills with the selection (only skills that exist)
+        var ids = model.SelectedSkillIds.Distinct().ToList();
+        var skills = await context.Skills.Where(s => ids.Contains(s.Id)).ToListAsync();
+        profile.Skills.Clear();
+        profile.Skills.AddRange(skills);
+
         await context.SaveChangesAsync();
 
         TempData["Success"] = "Your profile was saved.";
         return RedirectToAction(nameof(Details), new { id = userId });
+    }
+
+    private async Task LoadSkillsAsync(ProfileFormViewModel model)
+    {
+        model.AvailableSkills = await context.Skills.AsNoTracking().OrderBy(s => s.Name).ToListAsync();
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

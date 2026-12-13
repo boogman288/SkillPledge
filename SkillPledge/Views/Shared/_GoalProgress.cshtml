@@ -1,0 +1,16 @@
+@model Project
+
+@* Hours goal bar: "34 / 80 hours" like the funding bar of a crowdfunding campaign *@
+@if (Model.HasGoal())
+{
+    var percent = Model.GoalPercent();
+    <div class="sp-goal">
+        <div class="d-flex justify-content-between align-items-baseline mb-1">
+            <span class="sp-goal-numbers"><strong>@Model.TotalHours()</strong> / @Model.HoursGoal h</span>
+            <span class="sp-goal-percent">@percent%</span>
+        </div>
+        <div class="progress sp-goal-bar" role="progressbar" aria-label="Hours goal" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar @(percent >= 100 ? "bg-success" : "")" style="width: @(percent)%" data-animate-width></div>
+        </div>
+    </div>
+}

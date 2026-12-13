@@ -21,4 +21,10 @@ public class ProfileFormViewModel
 
     [MaxLength(500)]
     public string? Bio { get; set; }
+
+    // Skills I can offer (chips on the form)
+    public List<int> SelectedSkillIds { get; set; } = [];
+
+    [Microsoft.AspNetCore.Mvc.ModelBinding.Validation.ValidateNever]
+    public List<SkillPledge.Models.Skill> AvailableSkills { get; set; } = [];
 }

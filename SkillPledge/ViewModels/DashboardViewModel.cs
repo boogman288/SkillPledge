@@ -8,7 +8,10 @@ public class DashboardViewModel
     public List<Project> MyProjects { get; set; } = [];
     public List<Pledge> MyPledges { get; set; } = [];
 
-    // Open projects of others that need skills I have offered before
+    // Projects I saved for later (newest first)
+    public List<Project> Saved { get; set; } = [];
+
+    // Open projects of others that need skills I have offered before or listed on my profile
     public List<Project> Recommended { get; set; } = [];
 
     // The skill ids I have offered somewhere (to highlight matches)

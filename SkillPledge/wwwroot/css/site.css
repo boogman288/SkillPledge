@@ -190,11 +190,11 @@ a:hover {
   border-radius: var(--sp-radius);
   background: #fff;
   box-shadow: 0 1px 2px rgba(45, 49, 38, 0.06), 0 8px 24px rgba(45, 49, 38, 0.06);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: translate 0.25s ease, box-shadow 0.25s ease;
 }
 
 .card:hover {
-  transform: translateY(-4px);
+  translate: 0 -4px;
   box-shadow: 0 2px 4px rgba(45, 49, 38, 0.08), 0 18px 40px rgba(45, 49, 38, 0.12);
 }
 
@@ -407,7 +407,7 @@ a:hover {
 
 @media (prefers-reduced-motion: reduce) {
   .sp-ticker-track { animation: none; }
-  .card, .card:hover { transition: none; transform: none; }
+  .card, .card:hover { transition: none; transform: none; translate: none; }
 }
 
 /* ---------- Footer ---------- */
@@ -422,7 +422,7 @@ a:hover {
 }
 
 body {
-  margin-bottom: 80px;
+  margin-bottom: 0;
 }
 
 /* Stop the full-width hero from causing a sideways scrollbar.
@@ -964,7 +964,7 @@ html[data-bs-theme="dark"] .sp-photo-label {
   .sp-sidebar {
     position: -webkit-sticky;
     position: sticky;
-    top: 1.5rem;
+    top: 5.5rem;
     z-index: 5;
   }
 }

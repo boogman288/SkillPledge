@@ -126,6 +126,30 @@ Demo students (all `Demo123!`): `anna@`, `ben@`, `luka@`, `zuzana@`, `kacper@`, 
 | 8.28 | Leave the mouse still for 3 seconds | A small blob drifts slowly on the right side of the hero | |
 | 8.26 | Open the site on a phone (or browser width < 768 px, F12 → device toolbar) | Menu collapses, the project button is under the description, footer below the content | |
 
+## 10. Saved projects, goals, updates, students and motion
+
+| # | Steps | Expected result | ✅/❌ |
+|---|---|---|---|
+| 10.1 | As Ben, click the ♡ on a project card | Heart turns lime, pop-up "Saved …"; the project is under *Saved for later* on My SkillPledge | |
+| 10.2 | Click the heart again | Removed from *Saved for later* | |
+| 10.3 | Not logged in, click a heart | Login page | |
+| 10.4 | Post a project with "Hours needed" 50 | Bar "0 / 50 h" on the card and the project page; the live preview shows 50 | |
+| 10.5 | Accept a 10-hour pledge on that project | Bar becomes "10 / 50 h · 20 %" | |
+| 10.6 | As the owner, *+ Post an update* with a title and text | Update appears on top of the timeline; Delete removes it | |
+| 10.7 | As another student, open the project | Updates visible, no post form and no Delete | |
+| 10.8 | Click Students in the menu | Student cards with flag, university, skills and hours given, most hours first | |
+| 10.9 | Filter Students by skill "Marketing" and by a country | Only matching students | |
+| 10.10 | Edit profile: select skills, save | Skill pills on the profile; clicking a pill opens Students filtered by that skill | |
+| 10.11 | My SkillPledge | *Recommended for you* also uses your profile skills | |
+| 10.12 | Open the home page in a new tab | Short black intro with the logo, then the page; it does not come back when you click around | |
+| 10.13 | Scroll down the home page | Lime line at the top grows, the header hides and comes back when scrolling up, the manifesto lights up word by word, numbers count up, cards fade in | |
+| 10.14 | Newest projects carousel | Arrows, mouse drag and ← → keys move it | |
+| 10.15 | Move the mouse over cards and buttons on a laptop | Round cursor grows with "View" on cards; big buttons move a little towards the mouse | |
+| 10.16 | Scroll to the bottom of any page | Big footer, the giant SKILLPLEDGE. fills the width without being cut off; "Back to top" works | |
+| 10.17 | Phone width, tap ☰ | Full-screen dark menu with big words; ✕ closes it | |
+| 10.18 | Windows: Settings → Accessibility → Visual effects → Animation effects off | No intro, no moving tickers, everything visible straight away | |
+| 10.19 | Dark mode on every page | Readable everywhere, cards dark, lime accents stay | |
+
 ## 9. Errors
 
 | # | Steps | Expected result | ✅/❌ |

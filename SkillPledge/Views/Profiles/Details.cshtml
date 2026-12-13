@@ -4,105 +4,110 @@
     var name = Model.Profile?.DisplayName ?? Model.UserName;
     ViewData["Title"] = name;
     var initials = string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
-    var facts = new[] { Model.Profile?.StudyField, Model.Profile?.University, Model.Profile?.Country }
+    var facts = new[] { Model.Profile?.StudyField, Model.Profile?.University }
         .Where(s => !string.IsNullOrWhiteSpace(s))
         .ToList();
+    var skills = Model.Profile?.Skills.OrderBy(s => s.Name).ToList() ?? [];
 }
 
 @* Profile header *@
-<div class="sp-profile-head mb-5">
+<section class="sp-profile-head mb-5" data-reveal>
     <div class="sp-avatar" aria-hidden="true">@initials</div>
-    <div class="flex-grow-1">
-        <h1 class="mb-2">@name</h1>
+    <div class="flex-grow-1 min-w-0">
+        @if (!string.IsNullOrWhiteSpace(Model.Profile?.Country))
+        {
+            <p class="sp-eyebrow mb-2">@CountryFlags.For(Model.Profile.Country) @Model.Profile.Country</p>
+        }
+        <h1 class="mb-2" data-split>@name</h1>
         @if (facts.Any())
         {
             <p class="mb-2 fw-semibold">@string.Join(" · ", facts)</p>
         }
         @if (!string.IsNullOrWhiteSpace(Model.Profile?.Bio))
         {
-            <p class="mb-0 sp-profile-bio" style="white-space: pre-line">@Model.Profile.Bio</p>
+            <p class="mb-3 sp-profile-bio" style="white-space: pre-line">@Model.Profile.Bio</p>
         }
         else if (Model.IsMe)
         {
-            <p class="mb-0 sp-profile-bio">Tell others who you are – add your university, study field, country and a short bio.</p>
+            <p class="mb-3 sp-profile-bio">Tell others who you are – add your university, study field, country, skills and a short bio.</p>
+        }
+        @if (skills.Any())
+        {
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var skill in skills)
+                {
+                    <a asp-controller="Students" asp-action="Index" asp-route-skillId="@skill.Id" class="sp-skill-pill">@skill.Name</a>
+                }
+            </div>
         }
     </div>
     @if (Model.IsMe)
     {
-        <a asp-action="Edit" class="btn btn-primary align-self-start">Edit profile</a>
+        <a asp-action="Edit" class="btn btn-primary align-self-start" data-magnetic>Edit profile</a>
     }
-</div>
+</section>
 
 @* Numbers *@
 <div class="row row-cols-2 row-cols-md-3 g-3 mb-5 text-center">
     <div class="col">
-        <div class="sp-stat">
-            <div class="sp-stat-number">@Model.Projects.Count</div>
+        <div class="sp-stat" data-reveal>
+            <div class="sp-stat-number" data-count-up>@Model.Projects.Count</div>
             <div class="sp-stat-label">Projects</div>
         </div>
     </div>
     <div class="col">
-        <div class="sp-stat">
-            <div class="sp-stat-number">@Model.AcceptedPledges.Count</div>
+        <div class="sp-stat" data-reveal>
+            <div class="sp-stat-number" data-count-up>@Model.AcceptedPledges.Count</div>
             <div class="sp-stat-label">Accepted pledges</div>
         </div>
     </div>
     <div class="col">
-        <div class="sp-stat sp-stat-accent">
-            <div class="sp-stat-number">@Model.HoursOffered</div>
+        <div class="sp-stat sp-stat-accent" data-reveal>
+            <div class="sp-stat-number" data-count-up>@Model.HoursOffered</div>
             <div class="sp-stat-label">Hours of knowledge given</div>
         </div>
     </div>
 </div>
 
-<div class="mb-5" style="max-width: 760px">
+<div class="mb-5" style="max-width: 760px" data-reveal>
     <h2 class="h4 mb-3">Track record</h2>
     <partial name="_TrackBar" model="Model.Track" />
 </div>
 
-<div class="row g-5">
-    <div class="col-lg-6">
-        <h2 class="h4 mb-3">Projects</h2>
-        @if (!Model.Projects.Any())
+<h2 class="h4 mb-3">Projects</h2>
+@if (!Model.Projects.Any())
+{
+    <p class="text-muted mb-5">No projects yet.</p>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-5">
+        @foreach (var project in Model.Projects)
         {
-            <p class="text-muted">No projects yet.</p>
-        }
-        else
-        {
-            <div class="list-group">
-                @foreach (var project in Model.Projects)
-                {
-                    <a asp-controller="Projects" asp-action="Details" asp-route-id="@project.Id" class="list-group-item list-group-item-action">
-                        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
-                            <span class="fw-semibold"><span aria-hidden="true">@project.Category.Emoji()</span> @project.Title</span>
-                            <partial name="_StatusBadge" model="project.Status" />
-                        </div>
-                        <partial name="_SkillsProgress" model="project" />
-                    </a>
-                }
+            <div class="col">
+                <partial name="_ProjectCard" model="project" />
             </div>
         }
     </div>
-    <div class="col-lg-6">
-        <h2 class="h4 mb-3">Knowledge given</h2>
-        @if (!Model.AcceptedPledges.Any())
+}
+
+<h2 class="h4 mb-3">Knowledge given</h2>
+@if (!Model.AcceptedPledges.Any())
+{
+    <p class="text-muted">No accepted pledges yet.</p>
+}
+else
+{
+    <div class="list-group mb-4" style="max-width: 760px">
+        @foreach (var pledge in Model.AcceptedPledges)
         {
-            <p class="text-muted">No accepted pledges yet.</p>
-        }
-        else
-        {
-            <div class="list-group">
-                @foreach (var pledge in Model.AcceptedPledges)
-                {
-                    <a asp-controller="Projects" asp-action="Details" asp-route-id="@pledge.ProjectId" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2">
-                        <span>
-                            <span class="badge rounded-pill text-bg-success me-1">@pledge.Skill?.Name</span>
-                            @pledge.Project?.Title
-                        </span>
-                        <span class="fw-bold text-nowrap">@pledge.Hours h</span>
-                    </a>
-                }
-            </div>
+            <a asp-controller="Projects" asp-action="Details" asp-route-id="@pledge.ProjectId" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2" data-reveal>
+                <span>
+                    <span class="badge rounded-pill text-bg-success me-1">@pledge.Skill?.Name</span>
+                    @pledge.Project?.Title
+                </span>
+                <span class="fw-bold text-nowrap">@pledge.Hours h</span>
+            </a>
         }
     </div>
-</div>
+}

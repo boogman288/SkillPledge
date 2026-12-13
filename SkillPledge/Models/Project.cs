@@ -21,6 +21,11 @@ public class Project
 
     public ProjectCategory Category { get; set; } = ProjectCategory.Other;
 
+    // Optional goal: how many hours of help the project needs in total (the "funding goal")
+    [Range(1, 2000)]
+    [Display(Name = "Hours needed")]
+    public int? HoursGoal { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     [Required]
@@ -30,4 +35,5 @@ public class Project
     public List<Skill> SkillsNeeded { get; set; } = [];
     public List<Pledge> Pledges { get; set; } = [];
     public List<Comment> Comments { get; set; } = [];
+    public List<ProjectUpdate> Updates { get; set; } = [];
 }

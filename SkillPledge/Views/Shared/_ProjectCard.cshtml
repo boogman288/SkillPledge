@@ -1,0 +1,54 @@
+@using System.Security.Claims
+@model Project
+@inject SavedLookup Saved
+
+@* One project card, used on Home, Projects, My SkillPledge and profiles *@
+@{
+    var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var canSave = userId is not null && userId != Model.OwnerId;
+    var isSaved = canSave && await Saved.IsSavedAsync(userId, Model.Id);
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<article class="card h-100 overflow-hidden sp-project-card" data-reveal data-cursor="View">
+    <div class="position-relative">
+        <partial name="_ProjectCover" model="Model" />
+        @if (canSave)
+        {
+            <form asp-controller="Projects" asp-action="ToggleSave" asp-route-id="@Model.Id" asp-route-returnUrl="@returnUrl"
+                  method="post" class="sp-save-form">
+                <button type="submit" class="sp-save-btn @(isSaved ? "is-saved" : "")"
+                        aria-label="@(isSaved ? "Remove from saved projects" : "Save this project")"
+                        title="@(isSaved ? "Saved – click to remove" : "Save for later")">@(isSaved ? "♥" : "♡")</button>
+            </form>
+        }
+    </div>
+    <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <h3 class="card-title h5 mb-0">
+                <a asp-controller="Projects" asp-action="Details" asp-route-id="@Model.Id" class="stretched-link text-decoration-none">@Model.Title</a>
+            </h3>
+            <partial name="_StatusBadge" model="Model.Status" />
+        </div>
+        <p class="card-text small mb-2">
+            <span class="text-muted">By</span>
+            <partial name="_UserLink" model="new UserLinkModel(Model.OwnerId, Model.Owner?.UserName)" />
+            <span class="text-muted">·</span>
+            <partial name="_DeadlineInfo" model="Model" />
+        </p>
+        <div class="mb-3">
+            <partial name="_SkillChips" model="Model" />
+        </div>
+        <div class="mt-auto">
+            @if (Model.HasGoal())
+            {
+                <partial name="_GoalProgress" model="Model" />
+                <div class="small text-muted mt-1">@Model.CoveredSkillCount() of @Model.SkillsNeeded.Count skills covered</div>
+            }
+            else
+            {
+                <partial name="_SkillsProgress" model="Model" />
+            }
+        </div>
+    </div>
+</article>

@@ -5,8 +5,11 @@
     var returnUrl = Url.Action("Index", "Dashboard");
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-    <h1 class="mb-0">My SkillPledge</h1>
+<div class="sp-page-head d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+    <div>
+        <p class="sp-eyebrow mb-2">Your space</p>
+        <h1 class="sp-display mb-0" data-split>My SkillPledge</h1>
+    </div>
     <div class="d-flex gap-2">
         <a asp-controller="Profiles" asp-action="Details" asp-route-id="@Model.UserId" class="btn btn-outline-primary btn-sm">My profile</a>
         <a asp-controller="Profiles" asp-action="Edit" class="btn btn-outline-secondary btn-sm">Edit profile</a>
@@ -64,12 +67,12 @@
 
 @* Recommended for you: projects that need skills I offered before *@
 <h2 class="h4 mb-1">Recommended for you</h2>
-<p class="text-muted small mb-3">Open projects that need skills you have already offered elsewhere.</p>
+<p class="text-muted small mb-3">Open projects that need your skills – from your profile and from your pledges.</p>
 
 @if (!Model.MySkillIds.Any())
 {
     <div class="alert alert-light border mb-5">
-        Offer your knowledge to a project once, and we will recommend more projects that need your skills.
+        Add your skills to your profile (or offer your knowledge once), and we will recommend projects that need them.
         <a asp-controller="Projects" asp-action="Index">Browse projects</a>
     </div>
 }
@@ -82,32 +85,29 @@ else
     <div class="row row-cols-1 row-cols-md-3 g-3 mb-5">
         @foreach (var project in Model.Recommended)
         {
-            var matching = project.SkillsNeeded
-                .Where(s => Model.MySkillIds.Contains(s.Id))
-                .OrderBy(s => s.Name)
-                .Select(s => s.Name);
             <div class="col">
-                <div class="card h-100 shadow-sm overflow-hidden">
-                    <partial name="_ProjectCover" model="project" />
-                    <div class="card-body d-flex flex-column">
-                        <h3 class="h6 card-title">
-                            <a asp-controller="Projects" asp-action="Details" asp-route-id="@project.Id" class="stretched-link text-decoration-none">@project.Title</a>
-                        </h3>
-                        <p class="small mb-2">
-                            <span class="text-muted">By</span>
-                            <partial name="_UserLink" model="new UserLinkModel(project.OwnerId, project.Owner?.UserName)" />
-                            <span class="text-muted">·</span>
-                            <partial name="_DeadlineInfo" model="project" />
-                        </p>
-                        <p class="small mb-3">
-                            <span class="badge text-bg-primary">Matches your skills</span>
-                            @string.Join(", ", matching)
-                        </p>
-                        <div class="mt-auto">
-                            <partial name="_SkillsProgress" model="project" />
-                        </div>
-                    </div>
-                </div>
+                <partial name="_ProjectCard" model="project" />
+            </div>
+        }
+    </div>
+}
+
+@* Saved for later *@
+<h2 class="h4 mb-1" id="saved">Saved for later</h2>
+<p class="text-muted small mb-3">Projects you marked with ♡.</p>
+@if (!Model.Saved.Any())
+{
+    <div class="alert alert-light border mb-5">
+        Click ♡ on a project card to save it here. <a asp-controller="Projects" asp-action="Index">Browse projects</a>
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-3 g-3 mb-5">
+        @foreach (var project in Model.Saved)
+        {
+            <div class="col">
+                <partial name="_ProjectCard" model="project" />
             </div>
         }
     </div>
