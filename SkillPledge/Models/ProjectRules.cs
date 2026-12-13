@@ -30,6 +30,12 @@ public static class ProjectRules
 
     public static int TotalHours(this Project project) => project.AcceptedPledges().Sum(p => p.Hours);
 
+    public static bool HasGoal(this Project project) => project.HoursGoal is > 0;
+
+    // Accepted hours as a percentage of the hours goal (max 100), 0 without a goal
+    public static int GoalPercent(this Project project) =>
+        project.HoursGoal is > 0 ? Math.Min(100, project.TotalHours() * 100 / project.HoursGoal.Value) : 0;
+
     // A student cannot offer the same skill twice (a declined pledge may be offered again)
     public static bool HasActivePledge(this Project project, string? userId, int skillId) =>
         project.Pledges.Any(p => p.UserId == userId && p.SkillId == skillId && p.Status != PledgeStatus.Declined);

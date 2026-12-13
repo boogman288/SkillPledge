@@ -12,6 +12,8 @@ namespace SkillPledge.Data
         public DbSet<Pledge> Pledges => Set<Pledge>();
         public DbSet<StudentProfile> StudentProfiles => Set<StudentProfile>();
         public DbSet<Comment> Comments => Set<Comment>();
+        public DbSet<SavedProject> SavedProjects => Set<SavedProject>();
+        public DbSet<ProjectUpdate> ProjectUpdates => Set<ProjectUpdate>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -85,6 +87,11 @@ namespace SkillPledge.Data
 
             builder.Entity<StudentProfile>(profile =>
             {
+                // Skills a student offers: many-to-many through the table ProfileSkills
+                profile.HasMany(p => p.Skills)
+                    .WithMany()
+                    .UsingEntity("ProfileSkills");
+
                 // One profile per user; deleting the user deletes the profile
                 profile.HasIndex(p => p.UserId).IsUnique();
                 profile.HasOne(p => p.User)
@@ -105,6 +112,31 @@ namespace SkillPledge.Data
                     .WithMany()
                     .HasForeignKey(c => c.UserId)
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            builder.Entity<SavedProject>(saved =>
+            {
+                // A student saves a project only once
+                saved.HasIndex(s => new { s.UserId, s.ProjectId }).IsUnique();
+
+                saved.HasOne(s => s.Project)
+                    .WithMany()
+                    .HasForeignKey(s => s.ProjectId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                saved.HasOne(s => s.User)
+                    .WithMany()
+                    .HasForeignKey(s => s.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<ProjectUpdate>(update =>
+            {
+                // Delete a project -> its updates are deleted
+                update.HasOne(u => u.Project)
+                    .WithMany(p => p.Updates)
+                    .HasForeignKey(u => u.ProjectId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
         }
     }

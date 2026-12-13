@@ -30,7 +30,7 @@ namespace SkillPledge.Controllers
                     .Include(p => p.Pledges)
                     .Where(p => p.Status == ProjectStatus.Open && p.Deadline >= today)
                     .OrderByDescending(p => p.CreatedAt)
-                    .Take(3)
+                    .Take(8)
                     .AsSplitQuery()
                     .ToListAsync()
             };
@@ -43,6 +43,39 @@ namespace SkillPledge.Controllers
 
             model.MostWantedSkills = await GetMostWantedSkillsAsync(today);
             model.TopHelpers = await GetTopHelpersAsync();
+
+            // Open projects per category, every category shown (also with 0)
+            var perCategory = await context.Projects
+                .Where(p => p.Status == ProjectStatus.Open && p.Deadline >= today)
+                .GroupBy(p => p.Category)
+                .Select(g => new { Category = g.Key, Count = g.Count() })
+                .ToListAsync();
+            model.Categories = Enum.GetValues<ProjectCategory>()
+                .Where(c => c != ProjectCategory.Other)
+                .Select(c => new CategoryCount(c, perCategory.FirstOrDefault(x => x.Category == c)?.Count ?? 0))
+                .ToList();
+
+            // Students per country
+            var countries = await context.StudentProfiles
+                .Where(p => p.Country != null && p.Country != "")
+                .GroupBy(p => p.Country!)
+                .Select(g => new { Country = g.Key, Count = g.Count() })
+                .ToListAsync();
+            model.Countries = countries
+                .OrderByDescending(c => c.Count)
+                .ThenBy(c => c.Country)
+                .Select(c => new CountryCount(c.Country, c.Count))
+                .ToList();
+            model.StudentCount = await context.StudentProfiles.CountAsync();
+
+            // Community voices: the newest comments with their project
+            model.LatestComments = await context.Comments
+                .AsNoTracking()
+                .Include(c => c.Project)
+                .Include(c => c.User)
+                .OrderByDescending(c => c.CreatedAt)
+                .Take(3)
+                .ToListAsync();
 
             return View(model);
         }

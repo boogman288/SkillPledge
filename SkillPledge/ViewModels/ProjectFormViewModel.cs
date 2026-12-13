@@ -24,6 +24,11 @@ public class ProjectFormViewModel : IValidatableObject
 
     public ProjectCategory Category { get; set; } = ProjectCategory.Other;
 
+    // Optional: total hours of help the project needs
+    [Range(1, 2000, ErrorMessage = "Choose between 1 and 2000 hours, or leave it empty.")]
+    [Display(Name = "Hours needed")]
+    public int? HoursGoal { get; set; }
+
     // Optional picture (JPG, PNG or WebP, max 2 MB)
     [Display(Name = "Picture")]
     public IFormFile? Image { get; set; }

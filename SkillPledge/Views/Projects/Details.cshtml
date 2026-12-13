@@ -2,6 +2,7 @@
 @model Project
 @inject ProjectImageStore Images
 @inject ProfileLookup Profiles
+@inject SavedLookup Saved
 
 @{
     ViewData["Title"] = Model.Title;
@@ -25,6 +26,9 @@
     var acceptedCount = Model.AcceptedPledges().Count();
     var imageUrl = Images.GetUrl(Model.Id);
     var ownerProfile = await Profiles.GetAsync(Model.OwnerId);
+    var canSave = userId is not null && !isOwner;
+    var isSaved = canSave && await Saved.IsSavedAsync(userId, Model.Id);
+    var updates = Model.Updates.OrderByDescending(u => u.CreatedAt).ToList();
     var ownerFacts = string.Join(" · ", new[] { ownerProfile?.StudyField, ownerProfile?.University, ownerProfile?.Country }
         .Where(s => !string.IsNullOrWhiteSpace(s)));
 }
@@ -73,11 +77,72 @@
                 <partial name="_StatusBadge" model="Model.Status" />
                 <partial name="_DeadlineInfo" model="Model" />
             </div>
+            @if (Model.HasGoal())
+            {
+                <div class="mb-2">
+                    <partial name="_GoalProgress" model="Model" />
+                </div>
+            }
             <div class="mb-3">
                 <partial name="_SkillsProgress" model="Model" />
             </div>
             <partial name="_ProjectAction" model="Model" />
+            @if (canSave)
+            {
+                <form asp-action="ToggleSave" asp-route-id="@Model.Id" asp-route-returnUrl="@returnUrl" method="post" class="d-grid mt-2">
+                    <button type="submit" class="btn btn-outline-secondary">@(isSaved ? "♥ Saved" : "♡ Save for later")</button>
+                </form>
+            }
         </div>
+
+        @* ---------- Updates from the owner (like Kickstarter updates) ---------- *@
+        <div class="d-flex align-items-center gap-2 mb-3" id="updates">
+            <h2 class="h4 mb-0">Updates</h2>
+            <span class="text-muted">(@updates.Count)</span>
+        </div>
+
+        @if (isOwner)
+        {
+            <details class="sp-update-form mb-3" @(updates.Count == 0 ? "open" : "")>
+                <summary class="btn btn-outline-primary btn-sm">+ Post an update</summary>
+                <form asp-action="PostUpdate" asp-route-id="@Model.Id" method="post" class="mt-3">
+                    <label for="update-title" class="form-label visually-hidden">Title</label>
+                    <input id="update-title" name="Title" class="form-control mb-2" maxlength="120" required placeholder="What's new? e.g. The demo build is ready" />
+                    <label for="update-text" class="form-label visually-hidden">Text</label>
+                    <textarea id="update-text" name="Text" class="form-control mb-2" rows="3" maxlength="2000" data-counter required
+                              placeholder="Tell your backers what happened and what comes next."></textarea>
+                    <button type="submit" class="btn btn-primary btn-sm">Post update</button>
+                </form>
+            </details>
+        }
+
+        @if (!updates.Any())
+        {
+            <p class="text-muted small mb-5">@(isOwner ? "Keep your backers in the loop – post your first update." : "No updates yet.")</p>
+        }
+        else
+        {
+            <ol class="sp-timeline mb-5">
+                @foreach (var update in updates)
+                {
+                    <li class="sp-timeline-item" data-reveal>
+                        <div class="sp-timeline-date">@update.CreatedAt.ToString("d MMM yyyy")</div>
+                        <div class="sp-timeline-card">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <h3 class="h6 mb-1">@update.Title</h3>
+                                @if (isOwner)
+                                {
+                                    <form asp-action="DeleteUpdate" asp-route-id="@update.Id" method="post">
+                                        <button type="submit" class="btn btn-link btn-sm text-muted p-0">Delete</button>
+                                    </form>
+                                }
+                            </div>
+                            <p class="mb-0 small" style="white-space: pre-line">@update.Text</p>
+                        </div>
+                    </li>
+                }
+            </ol>
+        }
 
         @* ---------- Pledges as cards ---------- *@
         <div class="d-flex align-items-center gap-2 mb-3">
@@ -215,9 +280,16 @@
                     <partial name="_DeadlineInfo" model="Model" />
                 </div>
 
+                @if (Model.HasGoal())
+                {
+                    <div class="mb-3">
+                        <partial name="_GoalProgress" model="Model" />
+                    </div>
+                }
+
                 <div class="d-flex gap-4 mb-3">
                     <div>
-                        <div class="sp-side-number">@Model.TotalHours()</div>
+                        <div class="sp-side-number" data-count-up>@Model.TotalHours()</div>
                         <div class="sp-side-label">hours pledged</div>
                     </div>
                     <div>
@@ -236,6 +308,13 @@
 
                 @* Main action *@
                 <partial name="_ProjectAction" model="Model" />
+
+                @if (canSave)
+                {
+                    <form asp-action="ToggleSave" asp-route-id="@Model.Id" asp-route-returnUrl="@returnUrl" method="post" class="d-grid mt-2">
+                        <button type="submit" class="btn btn-outline-secondary">@(isSaved ? "♥ Saved" : "♡ Save for later")</button>
+                    </form>
+                }
             </div>
 
             @* Owner card *@

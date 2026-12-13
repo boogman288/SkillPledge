@@ -19,7 +19,21 @@ public class HomeViewModel
 
     // Students who offered the most accepted hours
     public List<HelperStat> TopHelpers { get; set; } = [];
+
+    // Open projects per category (for the "Explore by category" tiles)
+    public List<CategoryCount> Categories { get; set; } = [];
+
+    // Students per country (flags strip)
+    public List<CountryCount> Countries { get; set; } = [];
+    public int StudentCount { get; set; }
+
+    // The newest questions and comments under projects ("Community voices")
+    public List<Comment> LatestComments { get; set; } = [];
 }
+
+public record CategoryCount(ProjectCategory Category, int OpenProjects);
+
+public record CountryCount(string Country, int Students);
 
 // One row of "Top helpers"
 public record HelperStat(string UserId, string UserName, int Hours, int PledgeCount);

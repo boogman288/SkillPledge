@@ -28,4 +28,7 @@ public class StudentProfile
 
     [MaxLength(500)]
     public string? Bio { get; set; }
+
+    // Skills the student can offer (many-to-many through the table ProfileSkills)
+    public List<Skill> Skills { get; set; } = [];
 }

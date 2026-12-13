@@ -103,6 +103,22 @@ Not added on purpose: sorting by payment currency – SkillPledge is about knowl
 **Database:** this adds the tables `StudentProfiles` and `Comments` and the columns `Projects.Category` and `Pledges.Status`.
 Migration: `Add-Migration AddProfilesCategoriesPledgeStatusComments -OutputDir Data/Migrations`. Existing projects get the category *Other* (the demo ones get their real category) and existing pledges get *Accepted*.
 
+## Big upgrade – "best website" round
+
+| Feature | What it does |
+|---|---|
+| **Save for later ♡** | Heart button on every project card and the project page; saved projects appear under *Saved for later* on My SkillPledge |
+| **Hours goal** | Optional "Hours needed" when posting a project – like the money goal of a crowdfunding campaign. Bar "20 / 60 h · 33 %" on cards and the project page (only accepted hours count) |
+| **Project updates** | The owner posts short news ("First cafeteria on board") on a timeline on the project page and can delete them |
+| **Students page** | `/Students`: all students with flag, university, skills and hours given; search, filter by skill and country |
+| **Skills on profiles** | Students pick the skills they offer in *Edit profile*; *Recommended for you* now uses them too; click a skill pill to find students with that skill |
+| **New home page** | Big hero, two moving tickers, manifesto that lights up word by word while scrolling, count-up numbers, *How it works*, category tiles, newest projects carousel (arrows, drag, keyboard), countries, real comments from the community, lime call-to-action band |
+| **Motion & design (Lando Norris–inspired)** | Short intro screen once per visit, scroll progress line, header that hides when scrolling down, headings that slide in word by word, cards that fade up, custom cursor on laptops, magnetic buttons, light film grain, big footer with a giant SKILLPLEDGE. wordmark, smooth page transitions, full-screen phone menu. Everything is switched off when the computer asks for *reduced motion* |
+| **More demo data** | Goals, updates, saved projects and profile skills for the demo students; the finished demo projects now have accepted pledges, so the track record shows finished projects |
+
+**Database:** this adds the tables `SavedProjects`, `ProjectUpdates` and `ProfileSkills` and the column `Projects.HoursGoal` (empty for existing projects).
+Migration: `Add-Migration AddSavedUpdatesGoalsProfileSkills -OutputDir Data/Migrations`.
+
 ## How to run
 
 ### Windows lab computer

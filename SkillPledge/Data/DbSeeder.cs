@@ -156,6 +156,59 @@ public static class DbSeeder
             [])
     ];
 
+    // Skills each demo student offers on their profile
+    private static readonly Dictionary<string, string[]> StudentSkills = new()
+    {
+        [AnnaEmail] = ["Marketing", "Business plan", "Graphic design"],
+        [BenEmail] = ["Web development", "Data analysis", "Social media", "Mobile development"],
+        ["luka@skillpledge.test"] = ["Marketing", "Social media", "Business plan"],
+        ["zuzana@skillpledge.test"] = ["Photography & video", "Copywriting", "Social media"],
+        ["kacper@skillpledge.test"] = ["Web development", "Mobile development", "Data analysis"],
+        ["ioana@skillpledge.test"] = ["Financial planning", "Business plan", "Data analysis"],
+        ["marta@skillpledge.test"] = ["Graphic design", "UX design", "Photography & video"]
+    };
+
+    // Hours goal ("funding goal") per demo project
+    private static readonly Dictionary<string, int> ProjectGoals = new()
+    {
+        ["Campus food-waste app"] = 60,
+        ["Student budget coaching sessions"] = 30,
+        ["Photo exhibition: cities of our exchange"] = 40,
+        ["Start-up legal check for student founders"] = 25,
+        ["Indie game: Drava Runner"] = 80,
+        ["Advent music festival on the Drava"] = 45,
+        ["Slavonia hidden-gems tourism startup"] = 70,
+        ["Second-hand textbook exchange"] = 30,
+        ["Podcast: studying abroad in Europe"] = 35,
+        ["Personal finance app for Erasmus students"] = 60,
+        ["Green campus: zero-waste week"] = 25,
+        ["Pitch-deck workshop for student start-ups"] = 30
+    };
+
+    // News posts by project owners: (project title, update title, text, days ago)
+    private static readonly (string Project, string Title, string Text, int DaysAgo)[] DemoUpdates =
+    [
+        ("Indie game: Drava Runner", "The demo build is ready",
+            "Everyone who pledged can now play the first two levels. Thanks for the feedback so far – the jump feels much better now!", 1),
+        ("Indie game: Drava Runner", "We picked our art style",
+            "After a vote with the team we go for a warm, autumn colour palette inspired by the Drava at sunset.", 2),
+        ("Advent music festival on the Drava", "Three bands confirmed",
+            "Three student bands from Osijek confirmed their slot. The city also gave us the square in Tvrđa for the evening!", 2),
+        ("Campus food-waste app", "First cafeteria on board",
+            "The cafeteria at the main campus agreed to test the app for two weeks in January.", 1),
+        ("Personal finance app for Erasmus students", "New currency converter",
+            "Thanks to Ioana's budget categories the app now converts costs between euro, złoty and lei automatically.", 3)
+    ];
+
+    // Projects demo students saved for later: (e-mail, project title)
+    private static readonly (string Email, string Project)[] DemoSaved =
+    [
+        (AnnaEmail, "Indie game: Drava Runner"),
+        (AnnaEmail, "Advent music festival on the Drava"),
+        (BenEmail, "Slavonia hidden-gems tourism startup"),
+        (BenEmail, "Podcast: studying abroad in Europe")
+    ];
+
     public static async Task SeedAsync(IServiceProvider services)
     {
         using var scope = services.CreateScope();
@@ -249,6 +302,87 @@ public static class DbSeeder
             if (demo is not null)
             {
                 project.Category = demo.Category;
+            }
+        }
+
+        await db.SaveChangesAsync();
+
+        // ---- Top-up for skills on profiles, hours goals, updates and saved projects ----
+
+        // Skills on the demo profiles (only when the profile has none yet)
+        var profiles = await db.StudentProfiles.Include(p => p.Skills).ToListAsync();
+        foreach (var profile in profiles.Where(p => p.Skills.Count == 0))
+        {
+            var email = users.FirstOrDefault(u => u.Value.Id == profile.UserId).Key;
+            if (email is not null && StudentSkills.TryGetValue(email, out var skillNames))
+            {
+                profile.Skills.AddRange(skillNames.Where(skills.ContainsKey).Select(n => skills[n]));
+            }
+        }
+
+        // Hours goals and updates for the demo projects
+        var demoTitles = ProjectGoals.Keys.ToList();
+        var demoProjects = await db.Projects
+            .Include(p => p.Updates)
+            .Where(p => demoTitles.Contains(p.Title))
+            .ToListAsync();
+
+        foreach (var project in demoProjects)
+        {
+            project.HoursGoal ??= ProjectGoals[project.Title];
+
+            if (project.Updates.Count == 0)
+            {
+                foreach (var update in DemoUpdates.Where(u => u.Project == project.Title))
+                {
+                    project.Updates.Add(new ProjectUpdate
+                    {
+                        Title = update.Title,
+                        Text = update.Text,
+                        CreatedAt = now.AddDays(-update.DaysAgo)
+                    });
+                }
+            }
+        }
+
+        // Pledges for the in-progress and completed demo projects, so the track record shows finished work
+        var extraPledges = new (string Project, string Email, string Skill, int Hours, string Message)[]
+        {
+            ("Start-up legal check for student founders", "ioana@skillpledge.test", "Business plan", 8, "I checked the business-plan part of the checklist."),
+            ("Start-up legal check for student founders", "kacper@skillpledge.test", "Data analysis", 6, "I analysed the feedback survey."),
+            ("Photo exhibition: cities of our exchange", "zuzana@skillpledge.test", "Photography & video", 10, "I will photograph Trnava and edit the series."),
+            ("Pitch-deck workshop for student start-ups", "marta@skillpledge.test", "Graphic design", 5, "I design the pitch-deck template.")
+        };
+        foreach (var extra in extraPledges)
+        {
+            var project = demoProjects.FirstOrDefault(p => p.Title == extra.Project);
+            var userId = users[extra.Email].Id;
+            if (project is not null && skills.TryGetValue(extra.Skill, out var skill)
+                && !await db.Pledges.AnyAsync(p => p.ProjectId == project.Id && p.UserId == userId))
+            {
+                db.Pledges.Add(new Pledge
+                {
+                    ProjectId = project.Id,
+                    UserId = userId,
+                    SkillId = skill.Id,
+                    Hours = extra.Hours,
+                    Message = extra.Message,
+                    Status = PledgeStatus.Accepted,
+                    CreatedAt = now.AddDays(-12)
+                });
+            }
+        }
+
+        // Saved projects
+        if (!await db.SavedProjects.AnyAsync())
+        {
+            foreach (var (email, title) in DemoSaved)
+            {
+                var project = demoProjects.FirstOrDefault(p => p.Title == title);
+                if (project is not null)
+                {
+                    db.SavedProjects.Add(new SavedProject { UserId = users[email].Id, ProjectId = project.Id });
+                }
             }
         }
 

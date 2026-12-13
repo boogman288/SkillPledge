@@ -36,8 +36,31 @@ public class DashboardController(ApplicationDbContext context, UserManager<Ident
                 .ToListAsync()
         };
 
-        model.MySkillIds = model.MyPledges.Select(p => p.SkillId).ToHashSet();
-        model.HasProfile = await context.StudentProfiles.AnyAsync(p => p.UserId == userId);
+        // My skills = skills I offered in pledges + skills on my profile
+        var profile = await context.StudentProfiles
+            .AsNoTracking()
+            .Include(p => p.Skills)
+            .FirstOrDefaultAsync(p => p.UserId == userId);
+        model.MySkillIds = model.MyPledges.Select(p => p.SkillId)
+            .Concat(profile?.Skills.Select(s => s.Id) ?? [])
+            .ToHashSet();
+        model.HasProfile = profile is not null;
+
+        // Saved projects, newest saved first
+        var savedIds = await context.SavedProjects
+            .Where(s => s.UserId == userId)
+            .OrderByDescending(s => s.CreatedAt)
+            .Select(s => s.ProjectId)
+            .ToListAsync();
+        var savedProjects = await context.Projects
+            .AsNoTracking()
+            .Include(p => p.Owner)
+            .Include(p => p.SkillsNeeded)
+            .Include(p => p.Pledges)
+            .Where(p => savedIds.Contains(p.Id))
+            .AsSplitQuery()
+            .ToListAsync();
+        model.Saved = savedProjects.OrderBy(p => savedIds.IndexOf(p.Id)).ToList();
         model.UserId = userId ?? string.Empty;
         model.Recommended = await GetRecommendationsAsync(userId, model.MySkillIds);
 

@@ -2,43 +2,52 @@
 
 @{
     ViewData["Title"] = "Home";
-}
+    ViewData["BodyClass"] = "sp-home";
 
-@{
-    // Words for the scrolling ticker under the hero (shown twice for a seamless loop)
+    // Words for the scrolling tickers (each shown twice for a seamless loop)
     string[] tickerWords =
     [
         "Marketing", "Web development", "Graphic design", "Business plan", "UX design", "Data analysis",
         "Financial planning", "Legal advice", "Social media", "Photography & video", "Copywriting", "Mobile development"
     ];
+    string[] mottoWords = ["Knowledge is the new currency", "Time is worth more than money", "Learn by helping", "Built across Europe"];
+
+    var isLoggedIn = User.Identity?.IsAuthenticated == true;
+    var maxCategory = Math.Max(1, Model.Categories.Select(c => c.OpenProjects).DefaultIfEmpty(0).Max());
 }
 
+@* ============ 1. Hero with the mouse reveal effect ============ *@
 <section class="sp-hero" data-hero-reveal>
     <div class="sp-hero-blob"></div>
     @* Reveal effect: moving the mouse uncovers a hidden picture (the Osijek map) in soft blobs.
        Replace wwwroot/images/hero-reveal.webp to show another picture. *@
     <canvas class="sp-hero-reveal" aria-hidden="true" data-reveal-src="@Url.Content("~/images/hero-reveal.webp")"></canvas>
     <div class="container position-relative">
-        <p class="text-uppercase fw-bold small mb-3" style="letter-spacing: 0.2em; color: var(--sp-lime)">Crowdfunding · knowledge · time</p>
-        <h1>Back projects<br />with <span class="sp-highlight">knowledge</span>,<br />not money.</h1>
-        <p class="lead mb-4">
+        <p class="sp-eyebrow sp-eyebrow-lime mb-3" data-reveal>Crowdfunding · knowledge · time</p>
+        <h1 class="sp-hero-title" data-split>Back projects with <span class="sp-highlight">knowledge</span>, not money.</h1>
+        <p class="lead mb-4" data-reveal>
             Students post projects that need skills. Students from other fields back them with their knowledge
             and time – a pledge is one skill plus the hours you offer.
         </p>
-        <div class="d-flex flex-wrap gap-2">
-            <a asp-controller="Projects" asp-action="Index" class="btn btn-primary btn-lg">Browse projects</a>
-            @if (User.Identity?.IsAuthenticated == true)
+        <div class="d-flex flex-wrap gap-2" data-reveal>
+            <a asp-controller="Projects" asp-action="Index" class="btn btn-primary btn-lg" data-magnetic>Browse projects</a>
+            @if (isLoggedIn)
             {
-                <a asp-controller="Projects" asp-action="Create" class="btn btn-outline-light btn-lg">Post a project</a>
+                <a asp-controller="Projects" asp-action="Create" class="btn btn-outline-light btn-lg" data-magnetic>Post a project</a>
             }
             else
             {
-                <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-outline-light btn-lg">Join SkillPledge</a>
+                <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-outline-light btn-lg" data-magnetic>Join SkillPledge</a>
             }
         </div>
     </div>
+    <a href="#manifesto" class="sp-scroll-hint" aria-label="Scroll down">
+        <span>Scroll</span>
+        <span class="sp-scroll-line" aria-hidden="true"></span>
+    </a>
 </section>
 
+@* ============ 2. Two tickers in opposite directions ============ *@
 <div class="sp-ticker" aria-hidden="true">
     <div class="sp-ticker-track">
         @for (var round = 0; round < 2; round++)
@@ -50,135 +59,281 @@
         }
     </div>
 </div>
-
-@* Live numbers *@
-<div class="row row-cols-2 row-cols-md-4 g-3 mb-5 text-center">
-    <div class="col">
-        <div class="sp-stat">
-            <div class="sp-stat-number">@Model.ProjectCount</div>
-            <div class="sp-stat-label">Projects</div>
-        </div>
-    </div>
-    <div class="col">
-        <div class="sp-stat sp-stat-accent">
-            <div class="sp-stat-number">@Model.OpenProjectCount</div>
-            <div class="sp-stat-label">Open projects</div>
-        </div>
-    </div>
-    <div class="col">
-        <div class="sp-stat">
-            <div class="sp-stat-number">@Model.PledgeCount</div>
-            <div class="sp-stat-label">Pledges</div>
-        </div>
-    </div>
-    <div class="col">
-        <div class="sp-stat">
-            <div class="sp-stat-number">@Model.TotalHours</div>
-            <div class="sp-stat-label">Hours of knowledge</div>
-        </div>
-    </div>
-</div>
-
-@* Track bar: what the community achieved so far *@
-<div class="mb-5" style="max-width: 760px">
-    <h2 class="h4 mb-3">Our track record</h2>
-    <partial name="_TrackBar" model="Model.Track" />
-</div>
-
-<div class="row g-5 mb-5">
-<div class="col-lg-7">
-@* Most wanted skills: where your knowledge is needed most *@
-@if (Model.MostWantedSkills.Any())
-{
-    var max = Model.MostWantedSkills.Max(d => d.ProjectCount);
-    <div class="mb-5">
-        <h2 class="h4 mb-1">Most wanted skills</h2>
-        <p class="text-muted small mb-3">Skills that open projects still need – click one to see those projects.</p>
-        <div class="d-flex flex-column gap-2" style="max-width: 600px">
-            @foreach (var demand in Model.MostWantedSkills)
+<div class="sp-ticker sp-ticker-dark sp-ticker-reverse" aria-hidden="true">
+    <div class="sp-ticker-track">
+        @for (var round = 0; round < 4; round++)
+        {
+            foreach (var word in mottoWords)
             {
-                var percent = demand.ProjectCount * 100 / max;
-                <a asp-controller="Projects" asp-action="Index" asp-route-skillId="@demand.SkillId" class="text-decoration-none text-body">
-                    <div class="d-flex justify-content-between small mb-1">
-                        <span class="fw-semibold">@demand.Name</span>
-                        <span class="text-muted">@demand.ProjectCount @(demand.ProjectCount == 1 ? "project" : "projects")</span>
-                    </div>
-                    <div class="progress" role="progressbar" aria-label="@demand.Name" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100" style="height: 10px">
-                        <div class="progress-bar" style="width: @(percent)%"></div>
-                    </div>
-                </a>
+                <span>@word</span><span class="sp-ticker-star">✦</span>
             }
+        }
+    </div>
+</div>
+
+@* ============ 3. Manifesto: words light up while scrolling ============ *@
+<section class="sp-manifesto" id="manifesto">
+    <p class="sp-eyebrow mb-4" data-reveal>Why SkillPledge</p>
+    <p class="sp-manifesto-text" data-scroll-words>
+        Every student has something to give. A designer from Krakow, a developer from Białystok, a marketer from Osijek
+        and a finance student from Bucharest – together they can build anything. We don't collect money.
+        We collect knowledge, time and people who want to learn by helping.
+    </p>
+</section>
+
+@* ============ 4. Live numbers that count up ============ *@
+<section class="mb-5">
+    <div class="row row-cols-2 row-cols-md-4 g-3 text-center">
+        <div class="col">
+            <div class="sp-stat" data-reveal>
+                <div class="sp-stat-number" data-count-up>@Model.ProjectCount</div>
+                <div class="sp-stat-label">Projects</div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="sp-stat sp-stat-accent" data-reveal>
+                <div class="sp-stat-number" data-count-up>@Model.OpenProjectCount</div>
+                <div class="sp-stat-label">Open projects</div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="sp-stat" data-reveal>
+                <div class="sp-stat-number" data-count-up>@Model.PledgeCount</div>
+                <div class="sp-stat-label">Pledges</div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="sp-stat" data-reveal>
+                <div class="sp-stat-number" data-count-up>@Model.TotalHours</div>
+                <div class="sp-stat-label">Hours of knowledge</div>
+            </div>
         </div>
     </div>
-}
+</section>
 
-</div>
-<div class="col-lg-5">
-    @* Top helpers: students who offered the most accepted hours *@
-    <h2 class="h4 mb-1">Top helpers</h2>
-    <p class="text-muted small mb-3">Students who backed projects with the most hours.</p>
-    @if (!Model.TopHelpers.Any())
+@* ============ 5. How it works ============ *@
+<section class="sp-section">
+    <div class="sp-section-head">
+        <p class="sp-eyebrow mb-2" data-reveal>How it works</p>
+        <h2 class="sp-display" data-split>Three steps to build together</h2>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="sp-step-card" data-reveal>
+                <span class="sp-step-number">01</span>
+                <h3 class="h4">Post your idea</h3>
+                <p class="text-muted mb-0">Describe your project, pick the skills you need and set a goal in hours. Add a picture and a deadline.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="sp-step-card" data-reveal>
+                <span class="sp-step-number">02</span>
+                <h3 class="h4">Students pledge</h3>
+                <p class="text-muted mb-0">Students from other fields offer one skill and a number of hours. You accept the help that fits.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="sp-step-card sp-step-card-accent" data-reveal>
+                <span class="sp-step-number">03</span>
+                <h3 class="h4">Build it together</h3>
+                <p class="mb-0">Post updates, answer questions and watch your goal bar fill up – until the project is done.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+@* ============ 6. Explore by category ============ *@
+<section class="sp-section">
+    <div class="sp-section-head d-flex flex-wrap justify-content-between align-items-end gap-3">
+        <div>
+            <p class="sp-eyebrow mb-2" data-reveal>Explore</p>
+            <h2 class="sp-display mb-0" data-split>Find a project you love</h2>
+        </div>
+        <a asp-controller="Projects" asp-action="Index" class="sp-arrow-link" data-reveal>All projects <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="row row-cols-2 row-cols-md-3 g-3">
+        @foreach (var category in Model.Categories)
+        {
+            <div class="col">
+                <a asp-controller="Projects" asp-action="Index" asp-route-category="@category.Category"
+                   class="sp-category-tile @category.Category.CssClass()" data-reveal data-cursor="Explore">
+                    <span class="sp-category-emoji" aria-hidden="true">@category.Category.Emoji()</span>
+                    <span class="sp-category-name">@category.Category.DisplayName()</span>
+                    <span class="sp-category-count">@category.OpenProjects open @(category.OpenProjects == 1 ? "project" : "projects")</span>
+                    <span class="sp-category-bar" style="--fill: @(category.OpenProjects * 100 / maxCategory)%"></span>
+                </a>
+            </div>
+        }
+    </div>
+</section>
+
+@* ============ 7. Newest open projects: horizontal carousel ============ *@
+<section class="sp-section">
+    <div class="sp-section-head d-flex flex-wrap justify-content-between align-items-end gap-3">
+        <div>
+            <p class="sp-eyebrow mb-2" data-reveal>Just posted</p>
+            <h2 class="sp-display mb-0" data-split>Newest open projects</h2>
+        </div>
+        <div class="d-flex gap-2" data-reveal>
+            <button type="button" class="sp-carousel-btn" data-carousel-prev="#newest" aria-label="Previous projects">←</button>
+            <button type="button" class="sp-carousel-btn" data-carousel-next="#newest" aria-label="Next projects">→</button>
+        </div>
+    </div>
+
+    @if (!Model.NewestOpenProjects.Any())
     {
-        <div class="sp-empty py-4">
-            <div class="sp-empty-icon" aria-hidden="true">🏆</div>
-            <p class="text-muted small mb-0">No accepted pledges yet – be the first helper.</p>
+        <div class="sp-empty">
+            <div class="sp-empty-icon" aria-hidden="true">🌱</div>
+            <p class="mb-1 fw-semibold">No open projects at the moment</p>
+            <p class="text-muted small mb-0">Be the first – post your idea.</p>
         </div>
     }
     else
     {
-        <ol class="list-unstyled d-flex flex-column gap-2 mb-0">
-            @{ var rank = 0; }
-            @foreach (var topHelper in Model.TopHelpers)
+        <div class="sp-carousel" id="newest" tabindex="0" aria-label="Newest open projects">
+            @foreach (var project in Model.NewestOpenProjects)
             {
-                rank++;
-                <li class="sp-helper">
-                    <span class="sp-helper-rank @(rank == 1 ? "sp-helper-first" : "")">@rank</span>
-                    <span class="flex-grow-1"><partial name="_UserLink" model="new UserLinkModel(topHelper.UserId, topHelper.UserName)" /></span>
-                    <span class="fw-bold">@topHelper.Hours h</span>
-                    <span class="text-muted small">· @topHelper.PledgeCount @(topHelper.PledgeCount == 1 ? "pledge" : "pledges")</span>
-                </li>
-            }
-        </ol>
-    }
-</div>
-</div>
-
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2 class="h4 mb-0">Newest open projects</h2>
-    <a asp-controller="Projects" asp-action="Index">See all projects →</a>
-</div>
-
-@if (!Model.NewestOpenProjects.Any())
-{
-    <div class="alert alert-info">No open projects at the moment.</div>
-}
-else
-{
-    <div class="row row-cols-1 row-cols-md-3 g-4">
-        @foreach (var project in Model.NewestOpenProjects)
-        {
-            <div class="col">
-                <div class="card h-100 shadow-sm overflow-hidden">
-                    <partial name="_ProjectCover" model="project" />
-                    <div class="card-body d-flex flex-column">
-                        <h5 class="card-title">
-                            <a asp-controller="Projects" asp-action="Details" asp-route-id="@project.Id" class="stretched-link text-decoration-none">@project.Title</a>
-                        </h5>
-                        <p class="card-text small mb-2">
-                            <span class="text-muted">By</span>
-                            <partial name="_UserLink" model="new UserLinkModel(project.OwnerId, project.Owner?.UserName)" />
-                            <span class="text-muted">·</span>
-                            <partial name="_DeadlineInfo" model="project" />
-                        </p>
-                        <div class="mb-3">
-                            <partial name="_SkillChips" model="project" />
-                        </div>
-                        <div class="mt-auto">
-                            <partial name="_SkillsProgress" model="project" />
-                        </div>
-                    </div>
+                <div class="sp-carousel-item">
+                    <partial name="_ProjectCard" model="project" />
                 </div>
-            </div>
-        }
+            }
+        </div>
+    }
+</section>
+
+@* ============ 8. Most wanted skills + top helpers ============ *@
+<section class="sp-section">
+    <div class="row g-5">
+        <div class="col-lg-7">
+            <p class="sp-eyebrow mb-2" data-reveal>Your knowledge is needed</p>
+            <h2 class="sp-display-sm mb-4" data-split>Most wanted skills</h2>
+            @if (Model.MostWantedSkills.Any())
+            {
+                var max = Model.MostWantedSkills.Max(d => d.ProjectCount);
+                <div class="d-flex flex-column gap-3">
+                    @foreach (var demand in Model.MostWantedSkills)
+                    {
+                        var percent = demand.ProjectCount * 100 / max;
+                        <a asp-controller="Projects" asp-action="Index" asp-route-skillId="@demand.SkillId" class="sp-demand-row" data-reveal>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="fw-semibold">@demand.Name</span>
+                                <span class="text-muted small">@demand.ProjectCount @(demand.ProjectCount == 1 ? "project" : "projects")</span>
+                            </div>
+                            <div class="progress" role="progressbar" aria-label="@demand.Name" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100" style="height: 10px">
+                                <div class="progress-bar" style="width: @(percent)%" data-animate-width></div>
+                            </div>
+                        </a>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="text-muted">Every open project has the help it needs – great work!</p>
+            }
+        </div>
+        <div class="col-lg-5">
+            <p class="sp-eyebrow mb-2" data-reveal>Hall of fame</p>
+            <h2 class="sp-display-sm mb-4" data-split>Top helpers</h2>
+            @if (!Model.TopHelpers.Any())
+            {
+                <div class="sp-empty py-4">
+                    <div class="sp-empty-icon" aria-hidden="true">🏆</div>
+                    <p class="text-muted small mb-0">No accepted pledges yet – be the first helper.</p>
+                </div>
+            }
+            else
+            {
+                <ol class="list-unstyled d-flex flex-column gap-2 mb-3">
+                    @{ var rank = 0; }
+                    @foreach (var topHelper in Model.TopHelpers)
+                    {
+                        rank++;
+                        <li class="sp-helper" data-reveal>
+                            <span class="sp-helper-rank @(rank == 1 ? "sp-helper-first" : "")">@rank</span>
+                            <span class="flex-grow-1"><partial name="_UserLink" model="new UserLinkModel(topHelper.UserId, topHelper.UserName)" /></span>
+                            <span class="fw-bold">@topHelper.Hours h</span>
+                            <span class="text-muted small">· @topHelper.PledgeCount @(topHelper.PledgeCount == 1 ? "pledge" : "pledges")</span>
+                        </li>
+                    }
+                </ol>
+                <a asp-controller="Students" asp-action="Index" class="sp-arrow-link">Meet all students <span aria-hidden="true">→</span></a>
+            }
+        </div>
     </div>
+</section>
+
+@* ============ 9. Track record ============ *@
+<section class="sp-section" style="max-width: 860px">
+    <p class="sp-eyebrow mb-2" data-reveal>Our track record</p>
+    <h2 class="sp-display-sm mb-4" data-split>Projects we helped</h2>
+    <div data-reveal>
+        <partial name="_TrackBar" model="Model.Track" />
+    </div>
+</section>
+
+@* ============ 10. Students from all over Europe ============ *@
+@if (Model.Countries.Any())
+{
+    <section class="sp-section sp-countries">
+        <p class="sp-eyebrow mb-2" data-reveal>A European community</p>
+        <h2 class="sp-display mb-4" data-reveal>
+            <span data-count-up>@Model.StudentCount</span> students from <span data-count-up>@Model.Countries.Count</span> countries
+        </h2>
+        <div class="d-flex flex-wrap gap-2">
+            @foreach (var country in Model.Countries)
+            {
+                <a asp-controller="Students" asp-action="Index" asp-route-country="@country.Country" class="sp-country-chip" data-reveal>
+                    <span class="sp-country-flag" aria-hidden="true">@CountryFlags.For(country.Country)</span>
+                    <span>@country.Country</span>
+                    <span class="sp-country-count">@country.Students</span>
+                </a>
+            }
+        </div>
+    </section>
 }
+
+@* ============ 11. Community voices: real comments from the projects ============ *@
+@if (Model.LatestComments.Any())
+{
+    <section class="sp-section">
+        <p class="sp-eyebrow mb-2" data-reveal>Community voices</p>
+        <h2 class="sp-display mb-4" data-split>Overheard on SkillPledge</h2>
+        <div class="row g-4">
+            @foreach (var comment in Model.LatestComments)
+            {
+                <div class="col-md-4">
+                    <figure class="sp-quote h-100" data-reveal>
+                        <blockquote class="mb-3">“@comment.Text”</blockquote>
+                        <figcaption class="d-flex align-items-center gap-2 small">
+                            <partial name="_Avatar" model="new UserLinkModel(comment.UserId, comment.User?.UserName)" />
+                            <span>
+                                <partial name="_UserLink" model="new UserLinkModel(comment.UserId, comment.User?.UserName)" />
+                                <span class="d-block text-muted">on <a asp-controller="Projects" asp-action="Details" asp-route-id="@comment.ProjectId" asp-fragment="comments">@comment.Project?.Title</a></span>
+                            </span>
+                        </figcaption>
+                    </figure>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+@* ============ 12. Call to action ============ *@
+<section class="sp-cta" data-reveal>
+    <div class="sp-cta-inner">
+        <p class="sp-eyebrow mb-3">Your turn</p>
+        <h2 class="sp-cta-title" data-split>Got an idea? Let's build it.</h2>
+        <p class="mb-4 sp-cta-text">Post your project in two minutes and find students with the skills you are missing.</p>
+        <div class="d-flex flex-wrap gap-2">
+            @if (isLoggedIn)
+            {
+                <a asp-controller="Projects" asp-action="Create" class="btn btn-dark btn-lg" data-magnetic>Post a project</a>
+            }
+            else
+            {
+                <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-dark btn-lg" data-magnetic>Join SkillPledge</a>
+            }
+            <a asp-controller="Students" asp-action="Index" class="btn btn-outline-dark btn-lg" data-magnetic>Find helpers</a>
+        </div>
+    </div>
+</section>

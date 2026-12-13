@@ -3,13 +3,21 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="SkillPledge – students back each other's projects with knowledge and time instead of money." />
+    <meta name="theme-color" content="#2d3126" />
     <title>@ViewData["Title"] - SkillPledge</title>
-    @* Apply the saved light/dark theme before the page draws (no flash) *@
+    @* Before the page draws: saved light/dark theme, and the intro animation once per visit *@
     <script>
         try {
             if (localStorage.getItem('sp-theme') === 'dark') {
                 document.documentElement.setAttribute('data-bs-theme', 'dark');
             }
+            var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (!reduceMotion && !sessionStorage.getItem('sp-intro-seen')) {
+                document.documentElement.classList.add('sp-show-intro');
+                sessionStorage.setItem('sp-intro-seen', '1');
+            }
+            document.documentElement.classList.add('sp-js');
         } catch (e) { }
     </script>
     <script type="importmap"></script>
@@ -18,24 +26,44 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Inter:wght@400;500;600;700&display=swap" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/motion.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/SkillPledge.styles.css" asp-append-version="true" />
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark sp-nav mb-4" data-bs-theme="dark">
+<body class="@ViewData["BodyClass"]" id="top">
+    <a class="visually-hidden-focusable sp-skip" href="#main">Skip to content</a>
+
+    @* Intro: the wordmark slides up and away (first page of a visit only) *@
+    <div class="sp-intro" aria-hidden="true">
+        <div class="sp-intro-word"><span>Skill</span><span>Pledge</span><span class="sp-dot">.</span></div>
+        <div class="sp-intro-line"></div>
+    </div>
+
+    @* Scroll progress line, custom cursor and film grain (decoration only) *@
+    <div class="sp-progress" aria-hidden="true"></div>
+    <div class="sp-cursor" aria-hidden="true">
+        <span class="sp-cursor-dot"></span>
+        <span class="sp-cursor-ring"><span class="sp-cursor-label"></span></span>
+    </div>
+    <div class="sp-grain" aria-hidden="true"></div>
+
+    <header class="sp-header" data-hide-on-scroll>
+        <nav class="navbar navbar-expand-md navbar-dark sp-nav" data-bs-theme="dark">
             <div class="container-fluid">
                 <a class="navbar-brand sp-wordmark" asp-area="" asp-controller="Home" asp-action="Index">SkillPledge<span class="sp-dot">.</span></a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
+                <button class="navbar-toggler sp-burger" type="button" data-bs-toggle="collapse" data-bs-target="#sp-menu" aria-controls="sp-menu"
+                        aria-expanded="false" aria-label="Open the menu">
+                    <span></span><span></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                <div class="navbar-collapse collapse justify-content-between" id="sp-menu">
                     <ul class="navbar-nav flex-grow-1">
                         <li class="nav-item">
                             <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" asp-area="" asp-controller="Projects" asp-action="Index">Projects</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="" asp-controller="Students" asp-action="Index">Students</a>
                         </li>
                         @if (User.Identity?.IsAuthenticated == true)
                         {
@@ -47,7 +75,7 @@
                             <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Help">Help</a>
                         </li>
                     </ul>
-                    <div class="d-flex align-items-center gap-1">
+                    <div class="d-flex align-items-center gap-1 sp-nav-right">
                         <button type="button" class="btn btn-sm sp-theme-toggle" id="sp-theme-toggle" aria-label="Switch light or dark mode" title="Light / dark mode">🌙</button>
                         <partial name="_LoginPartial" />
                     </div>
@@ -55,13 +83,14 @@
             </div>
         </nav>
     </header>
+
     <div class="container">
         @{
             // Login and Register get their own centred card style (see .sp-auth in site.css)
             var page = ViewContext.RouteData.Values["page"]?.ToString();
             var isAuthPage = page is "/Account/Login" or "/Account/Register";
         }
-        <main role="main" class="pb-3 @(isAuthPage ? "sp-auth" : "")">
+        <main role="main" id="main" class="pb-5 @(isAuthPage ? "sp-auth" : "")">
             @if (isAuthPage)
             {
                 <div class="sp-auth-intro">
@@ -95,25 +124,60 @@
         }
     </div>
 
-    <footer class="footer sp-footer">
-        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <span>
-                &copy; 2026 SkillPledge ·
-                <a asp-area="" asp-controller="Home" asp-action="Help">Help &amp; support</a> ·
-                <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-            </span>
-            @* Social media – replace the links with your team's own accounts *@
-            <span class="sp-social">
-                <a href="https://www.instagram.com/" target="_blank" rel="noopener" aria-label="SkillPledge on Instagram">Instagram</a>
-                <a href="https://www.linkedin.com/" target="_blank" rel="noopener" aria-label="SkillPledge on LinkedIn">LinkedIn</a>
-                <a href="https://www.tiktok.com/" target="_blank" rel="noopener" aria-label="SkillPledge on TikTok">TikTok</a>
-                <a href="https://www.youtube.com/" target="_blank" rel="noopener" aria-label="SkillPledge on YouTube">YouTube</a>
-            </span>
+    @* Big footer with the giant wordmark *@
+    <footer class="sp-bigfooter">
+        <div class="container">
+            <div class="row g-5 mb-5">
+                <div class="col-lg-5">
+                    <p class="sp-eyebrow sp-eyebrow-lime mb-3">SkillPledge</p>
+                    <p class="sp-footer-claim mb-4">Knowledge is the new currency.</p>
+                    <a asp-area="" asp-controller="Projects" asp-action="Create" class="btn btn-primary btn-lg" data-magnetic>Post a project</a>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <p class="sp-footer-title">Platform</p>
+                    <ul class="sp-footer-links">
+                        <li><a asp-area="" asp-controller="Projects" asp-action="Index">Projects</a></li>
+                        <li><a asp-area="" asp-controller="Students" asp-action="Index">Students</a></li>
+                        <li><a asp-area="" asp-controller="Dashboard" asp-action="Index">My SkillPledge</a></li>
+                        <li><a asp-area="" asp-controller="Projects" asp-action="Create">Post a project</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <p class="sp-footer-title">Support</p>
+                    <ul class="sp-footer-links">
+                        <li><a asp-area="" asp-controller="Home" asp-action="Help">Help &amp; support</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a></li>
+                        <li><a asp-area="Identity" asp-page="/Account/Manage/Index">Account settings</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-3">
+                    <p class="sp-footer-title">Follow us</p>
+                    @* Social media – replace the links with your team's own accounts *@
+                    <div class="sp-social">
+                        <a href="https://www.instagram.com/" target="_blank" rel="noopener" aria-label="SkillPledge on Instagram">Instagram</a>
+                        <a href="https://www.linkedin.com/" target="_blank" rel="noopener" aria-label="SkillPledge on LinkedIn">LinkedIn</a>
+                        <a href="https://www.tiktok.com/" target="_blank" rel="noopener" aria-label="SkillPledge on TikTok">TikTok</a>
+                        <a href="https://www.youtube.com/" target="_blank" rel="noopener" aria-label="SkillPledge on YouTube">YouTube</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sp-footer-wordmark" aria-hidden="true" data-footer-word>
+                <span class="sp-footer-word-inner">@foreach (var letter in "SKILLPLEDGE")
+                {<span>@letter</span>}<span class="sp-dot">.</span></span>
+            </div>
+
+            <div class="sp-footer-bottom">
+                <span>&copy; 2026 SkillPledge · Built in an Erasmus+ BIP at EFOS Osijek</span>
+                <a href="#top" class="sp-back-top">Back to top ↑</a>
+            </div>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/motion.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -43,6 +43,16 @@
                 </div>
             </div>
 
+            <div class="mb-3">
+                <label asp-for="HoursGoal" class="form-label">Hours needed <span class="text-muted small">(optional goal)</span></label>
+                <div class="input-group" style="max-width: 260px">
+                    <input asp-for="HoursGoal" type="number" min="1" max="2000" class="form-control" placeholder="e.g. 60" data-preview="goal" />
+                    <span class="input-group-text">hours</span>
+                </div>
+                <div class="form-text">Like the money goal of a crowdfunding campaign – how many hours of help do you need in total?</div>
+                <span asp-validation-for="HoursGoal" class="text-danger"></span>
+            </div>
+
             @if (!Model.IsNew)
             {
                 <div class="mb-3">
@@ -118,8 +128,14 @@
                         }
                     </div>
                     <p class="small text-muted mb-3 sp-preview-desc" data-preview-description>@(string.IsNullOrWhiteSpace(Model.Description) ? "Your description appears here." : Model.Description)</p>
-                    <div class="small text-muted mb-1">0 of <span data-preview-skill-count>@Model.SelectedSkillIds.Count</span> skills covered</div>
-                    <div class="progress" style="height: 8px"><div class="progress-bar" style="width: 0%"></div></div>
+                    <div class="sp-goal">
+                        <div class="d-flex justify-content-between align-items-baseline mb-1">
+                            <span class="sp-goal-numbers"><strong>0</strong> / <span data-preview-goal>@(Model.HoursGoal?.ToString() ?? "–")</span> h</span>
+                            <span class="sp-goal-percent">0%</span>
+                        </div>
+                        <div class="progress sp-goal-bar"><div class="progress-bar" style="width: 0%"></div></div>
+                    </div>
+                    <div class="small text-muted mt-1">0 of <span data-preview-skill-count>@Model.SelectedSkillIds.Count</span> skills covered</div>
                 </div>
             </div>
             <p class="small text-muted mt-3 mb-0">This is how other students see your project in the list.</p>

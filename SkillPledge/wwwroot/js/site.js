@@ -166,6 +166,13 @@ document.querySelectorAll('[data-counter][maxlength]').forEach((field) => {
         showImage(removeImage && removeImage.checked ? null : originalImage);
     };
 
+    const goal = field('goal');
+    if (goal) {
+        goal.addEventListener('input', () => {
+            part('goal').textContent = goal.value && Number(goal.value) > 0 ? goal.value : '–';
+        });
+    }
+
     title.addEventListener('input', updateText);
     description.addEventListener('input', updateText);
     category.addEventListener('change', updateCategory);
