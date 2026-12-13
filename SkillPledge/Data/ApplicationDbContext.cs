@@ -14,6 +14,8 @@ namespace SkillPledge.Data
         public DbSet<Comment> Comments => Set<Comment>();
         public DbSet<SavedProject> SavedProjects => Set<SavedProject>();
         public DbSet<ProjectUpdate> ProjectUpdates => Set<ProjectUpdate>();
+        public DbSet<ProjectSkillGoal> ProjectSkillGoals => Set<ProjectSkillGoal>();
+        public DbSet<HelpRequest> HelpRequests => Set<HelpRequest>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -137,6 +139,55 @@ namespace SkillPledge.Data
                     .WithMany(p => p.Updates)
                     .HasForeignKey(u => u.ProjectId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<ProjectSkillGoal>(goal =>
+            {
+                // One goal per project and skill
+                goal.HasKey(g => new { g.ProjectId, g.SkillId });
+
+                goal.HasOne(g => g.Project)
+                    .WithMany(p => p.SkillGoals)
+                    .HasForeignKey(g => g.ProjectId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                goal.HasOne(g => g.Skill)
+                    .WithMany()
+                    .HasForeignKey(g => g.SkillId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                goal.ToTable(t => t.HasCheckConstraint("CK_ProjectSkillGoals_Hours", "[Hours] BETWEEN 1 AND 500"));
+            });
+
+            builder.Entity<HelpRequest>(request =>
+            {
+                // Delete a project -> its help requests are deleted
+                request.HasOne(r => r.Project)
+                    .WithMany()
+                    .HasForeignKey(r => r.ProjectId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // Users and skills in use cannot be deleted
+                request.HasOne(r => r.FromUser)
+                    .WithMany()
+                    .HasForeignKey(r => r.FromUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                request.HasOne(r => r.ToUser)
+                    .WithMany()
+                    .HasForeignKey(r => r.ToUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                request.HasOne(r => r.Skill)
+                    .WithMany()
+                    .HasForeignKey(r => r.SkillId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                request.Property(r => r.Status)
+                    .HasConversion<string>()
+                    .HasMaxLength(20);
+
+                request.HasIndex(r => new { r.ToUserId, r.Status });
             });
         }
     }

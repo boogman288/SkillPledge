@@ -1,4 +1,9 @@
-﻿<!DOCTYPE html>
+﻿@using System.Security.Claims
+@inject HelpRequestInbox Inbox
+@{
+    var openRequests = await Inbox.PendingCountAsync(User.FindFirstValue(ClaimTypes.NameIdentifier));
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -27,6 +32,7 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/motion.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/interactions.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/SkillPledge.styles.css" asp-append-version="true" />
 </head>
 <body class="@ViewData["BodyClass"]" id="top">
@@ -42,7 +48,7 @@
     <div class="sp-progress" aria-hidden="true"></div>
     <div class="sp-cursor" aria-hidden="true">
         <span class="sp-cursor-dot"></span>
-        <span class="sp-cursor-ring"><span class="sp-cursor-label"></span></span>
+        <span class="sp-cursor-ring"></span>
     </div>
     <div class="sp-grain" aria-hidden="true"></div>
 
@@ -68,7 +74,12 @@
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <a class="nav-link" asp-area="" asp-controller="Dashboard" asp-action="Index">My SkillPledge</a>
+                                <a class="nav-link" asp-area="" asp-controller="Dashboard" asp-action="Index">My SkillPledge
+                                    @if (openRequests > 0)
+                                    {
+                                        <span class="sp-nav-badge" title="@openRequests new help @(openRequests == 1 ? "request" : "requests")">@openRequests</span>
+                                    }
+                                </a>
                             </li>
                         }
                         <li class="nav-item">

@@ -1,0 +1,1224 @@
+/* SkillPledge – interactions round
+   Help requests, hours per skill, the "Offer your knowledge" page, hover animations
+   (tilt + light on cards, button shine) and extra motion on every page.
+   Uses the variables from site.css (--sp-lime, --sp-ink, --sp-paper, --sp-stone, --sp-radius)
+   and the easings from motion.css (--sp-ease-out). */
+
+/* ======================================================================
+   Cursor: no text label any more – the ring hugs links and buttons,
+   the element itself does the animation
+   ====================================================================== */
+.sp-cursor-label {
+  display: none !important;
+}
+
+.sp-cursor.is-link .sp-cursor-ring {
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-color: transparent;
+  background: var(--sp-lime);
+  mix-blend-mode: difference;
+}
+
+.sp-cursor.is-link .sp-cursor-dot {
+  opacity: 0;
+}
+
+.sp-cursor.is-card .sp-cursor-ring {
+  width: 60px;
+  height: 60px;
+  margin: -30px 0 0 -30px;
+  border-color: rgba(203, 249, 2, 0.9);
+  background: transparent;
+  mix-blend-mode: normal;
+}
+
+/* ======================================================================
+   Hover: 3D tilt with a soft light that follows the mouse
+   ====================================================================== */
+.sp-tilt {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.sp-tilt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(203, 249, 2, 0.22), transparent 45%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  z-index: 2;
+}
+
+.sp-tilt.is-tilting::after {
+  opacity: 1;
+}
+
+.sp-tilt.is-tilting {
+  box-shadow: 0 4px 8px rgba(45, 49, 38, 0.08), 0 26px 50px rgba(45, 49, 38, 0.16);
+}
+
+/* Inner parts float above the card while it tilts */
+.sp-tilt.is-tilting .card-body,
+.sp-tilt.is-tilting .sp-category-name {
+  transform: translateZ(18px);
+}
+
+.sp-tilt .card-body,
+.sp-tilt .sp-category-name {
+  transition: transform 0.4s var(--sp-ease-out);
+}
+
+.sp-student-card {
+  overflow: hidden;
+}
+
+/* Status badges and skill chips on a card wave in when you hover the card */
+.sp-project-card .badge {
+  transition: transform 0.35s var(--sp-ease-out);
+}
+
+.sp-project-card:hover .card-body .badge {
+  transform: translateY(-2px);
+}
+
+.sp-project-card:hover .card-body .badge:nth-child(2) { transition-delay: 0.04s; }
+.sp-project-card:hover .card-body .badge:nth-child(3) { transition-delay: 0.08s; }
+.sp-project-card:hover .card-body .badge:nth-child(4) { transition-delay: 0.12s; }
+
+/* Card titles get an underline that draws in */
+.sp-project-card .card-title a,
+.sp-student-card h2 a {
+  background: linear-gradient(var(--sp-lime), var(--sp-lime)) 0 100% / 0 3px no-repeat;
+  transition: background-size 0.45s var(--sp-ease-out);
+}
+
+.sp-project-card:hover .card-title a,
+.sp-student-card:hover h2 a {
+  background-size: 100% 3px;
+}
+
+/* ======================================================================
+   Buttons: a light sweep on hover, arrows that move
+   ====================================================================== */
+.btn-primary,
+.btn-outline-primary,
+.sp-ask-btn,
+.sp-preset {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.btn-primary::after,
+.sp-ask-btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: skewX(-20deg);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.btn-primary:hover::after,
+.sp-ask-btn:hover::after {
+  animation: sp-shine 0.75s var(--sp-ease-out);
+}
+
+@keyframes sp-shine {
+  to { left: 130%; }
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.sp-arrow-link span,
+.sp-need-action span,
+.sp-send-btn span:last-child {
+  display: inline-block;
+  transition: transform 0.35s var(--sp-ease-out);
+}
+
+.sp-need-action:hover span,
+.sp-send-btn:hover span:last-child {
+  transform: translateX(5px);
+}
+
+/* Skill pills and chips pop a little */
+.sp-skill-pill,
+.sp-chip-toggle {
+  transition: transform 0.25s var(--sp-ease-out), background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.sp-skill-pill:hover,
+.sp-chip-toggle:hover {
+  transform: translateY(-2px);
+}
+
+.btn-check:checked + .sp-chip-toggle {
+  animation: sp-pop 0.35s var(--sp-ease-out);
+}
+
+@keyframes sp-pop {
+  40% { transform: scale(1.08); }
+  to { transform: scale(1); }
+}
+
+/* Avatars wiggle */
+.sp-avatar,
+.sp-avatar-sm {
+  transition: transform 0.4s var(--sp-ease-out);
+}
+
+.sp-student-card:hover .sp-avatar,
+.sp-pledge-card:hover .sp-avatar-sm,
+.sp-comment:hover .sp-avatar-sm,
+.sp-request-card:hover .sp-avatar-sm {
+  transform: rotate(-8deg) scale(1.08);
+}
+
+/* Menu links: lime line under the hovered link */
+@media (min-width: 768px) {
+  .sp-nav .navbar-nav .nav-link {
+    background: linear-gradient(var(--sp-lime), var(--sp-lime)) 50% 100% / 0 2px no-repeat;
+    transition: background-size 0.35s var(--sp-ease-out), color 0.2s ease;
+  }
+
+  .sp-nav .navbar-nav .nav-link:hover,
+  .sp-nav .navbar-nav .nav-link.active {
+    background-size: calc(100% - 1rem) 2px;
+  }
+}
+
+/* Pledge cards, comments and list rows slide a bit on hover */
+.sp-pledge-card,
+.sp-comment,
+.list-group-item,
+.sp-timeline-card {
+  transition: transform 0.3s var(--sp-ease-out), box-shadow 0.3s ease, background-color 0.2s ease;
+}
+
+.sp-pledge-card:hover,
+.sp-comment:hover,
+.sp-timeline-card:hover {
+  transform: translateX(4px);
+}
+
+/* ======================================================================
+   Page heads on every page: a giant outlined word that moves with the scroll
+   and an eyebrow line that draws in
+   ====================================================================== */
+.sp-page-head {
+  position: relative;
+  isolation: isolate;
+}
+
+.sp-page-head[data-bg-word]::before {
+  content: attr(data-bg-word);
+  position: absolute;
+  z-index: -1;
+  right: -2vw;
+  top: 50%;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-weight: 900;
+  font-size: clamp(5rem, 17vw, 15rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(45, 49, 38, 0.09);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(calc(var(--sp-scroll, 0) * -40vw), -50%);
+  animation: sp-bg-word-in 1.4s var(--sp-ease-out) both;
+}
+
+@keyframes sp-bg-word-in {
+  from { opacity: 0; translate: 12vw 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+.sp-page-head .sp-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.sp-page-head .sp-eyebrow::before {
+  content: "";
+  display: inline-block;
+  width: 28px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--sp-lime);
+  transform-origin: 0 50%;
+  animation: sp-line-in 0.9s 0.15s var(--sp-ease-out) both;
+}
+
+@keyframes sp-line-in {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Project page: the cover settles in, the title rises */
+.sp-photo img,
+.sp-cover-lg {
+  animation: sp-cover-in 1.2s var(--sp-ease-out) both;
+}
+
+@keyframes sp-cover-in {
+  from { opacity: 0; transform: scale(1.06); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.sp-cover-lg .sp-cover-emoji {
+  animation: sp-float 5s ease-in-out infinite;
+}
+
+@keyframes sp-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -10px; }
+}
+
+.sp-detail-title {
+  font-size: clamp(1.9rem, 4vw, 3rem);
+}
+
+/* Sidebar cards slide in from the right */
+.sp-js .sp-sidebar > .sp-side-card,
+.sp-js .sp-sidebar > .sp-ticket,
+.sp-js .sp-sidebar > .sp-ask-person {
+  animation: sp-slide-left 0.9s 0.2s var(--sp-ease-out) both;
+}
+
+.sp-js .sp-sidebar > :nth-child(2) { animation-delay: 0.3s; }
+.sp-js .sp-sidebar > :nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes sp-slide-left {
+  from { opacity: 0; transform: translateX(40px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Skills page ticker on the projects list */
+.sp-ticker-slim {
+  width: 100vw;
+  margin: 0 0 2rem calc(50% - 50vw);
+  font-size: 0.85rem;
+}
+
+/* ======================================================================
+   Skills needed on the project page: one row per skill, optional hours bar
+   ====================================================================== */
+.sp-needs {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.sp-need {
+  background: #fff;
+  border-radius: 14px;
+  padding: 0.75rem 1rem;
+  box-shadow: 0 1px 2px rgba(45, 49, 38, 0.06);
+  transition: transform 0.3s var(--sp-ease-out), box-shadow 0.3s ease;
+}
+
+.sp-need:hover {
+  transform: translateX(4px);
+  box-shadow: 0 8px 22px rgba(45, 49, 38, 0.1);
+}
+
+.sp-need-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.sp-need-check {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid rgba(45, 49, 38, 0.2);
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 900;
+}
+
+.sp-need.is-done .sp-need-check {
+  background: var(--sp-lime);
+  border-color: var(--sp-lime);
+  color: var(--sp-ink);
+}
+
+.sp-need-name {
+  font-weight: 800;
+}
+
+.sp-need-hours {
+  margin-left: auto;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sp-need-action {
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  color: var(--sp-ink);
+  background: var(--sp-lime);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.sp-need-action:hover {
+  background: var(--sp-ink);
+  color: var(--sp-lime);
+}
+
+.sp-need-bar {
+  height: 6px;
+  margin-top: 0.6rem;
+  border-radius: 99px;
+  background: rgba(45, 49, 38, 0.08);
+}
+
+.sp-need-bar .progress-bar {
+  background: var(--sp-lime-dark);
+  border-radius: 99px;
+}
+
+.sp-need.is-done .sp-need-bar .progress-bar {
+  background: var(--sp-lime);
+}
+
+/* Hours per skill in the project form */
+.sp-skill-hours {
+  background: rgba(203, 249, 2, 0.12);
+  border: 1px dashed rgba(45, 49, 38, 0.18);
+  border-radius: 14px;
+  padding: 0.9rem 1rem;
+}
+
+.sp-skill-hours-title {
+  font-size: 0.85rem;
+  font-weight: 800;
+  margin-bottom: 0.6rem;
+}
+
+.sp-skill-hours-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.6rem;
+}
+
+.sp-skill-hours-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background: #fff;
+  border-radius: 10px;
+  padding: 0.4rem 0.5rem 0.4rem 0.75rem;
+}
+
+.sp-skill-hours-row label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.sp-skill-hours-row .input-group {
+  width: 96px;
+  flex: none;
+}
+
+.sp-skill-hours-row.is-new {
+  animation: sp-pop-in 0.45s var(--sp-ease-out);
+}
+
+@keyframes sp-pop-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ======================================================================
+   Help requests
+   ====================================================================== */
+.sp-nav-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  margin-left: 0.35rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--sp-lime);
+  color: var(--sp-ink);
+  font-size: 0.7rem;
+  font-weight: 900;
+  vertical-align: 2px;
+  animation: sp-badge-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes sp-badge-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(203, 249, 2, 0.6); }
+  50% { box-shadow: 0 0 0 6px rgba(203, 249, 2, 0); }
+}
+
+.sp-badge-lime {
+  background: var(--sp-lime);
+  color: var(--sp-ink);
+}
+
+.sp-request-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--sp-radius);
+  padding: 1.3rem 1.4rem;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(45, 49, 38, 0.06), 0 8px 24px rgba(45, 49, 38, 0.06);
+}
+
+.sp-request-card.is-open {
+  background: var(--sp-ink);
+  color: var(--sp-paper);
+}
+
+.sp-request-card.is-open a:not(.btn) {
+  color: var(--sp-lime);
+}
+
+.sp-request-card.is-open .text-muted {
+  color: rgba(244, 243, 241, 0.6) !important;
+}
+
+.sp-request-card.is-open .btn-outline-secondary {
+  --bs-btn-color: var(--sp-paper);
+  --bs-btn-border-color: rgba(244, 243, 241, 0.4);
+  --bs-btn-hover-bg: var(--sp-paper);
+  --bs-btn-hover-color: var(--sp-ink);
+}
+
+.sp-request-card.is-answered {
+  opacity: 0.75;
+}
+
+.sp-request-title {
+  font-family: "Archivo", system-ui, sans-serif;
+  font-weight: 900;
+  font-size: 1.35rem;
+  line-height: 1.15;
+  margin: 0.4rem 0 0.6rem;
+}
+
+.sp-request-skill {
+  color: var(--sp-lime-dark);
+}
+
+.is-open .sp-request-skill {
+  color: var(--sp-lime);
+}
+
+.sp-request-project {
+  font-family: var(--bs-body-font-family);
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-top: 0.3rem;
+}
+
+.sp-request-message {
+  font-size: 0.92rem;
+  opacity: 0.85;
+  margin-bottom: 0.4rem;
+}
+
+.sp-ask-btn {
+  position: relative;
+  z-index: 3; /* above the stretched profile link */
+  align-self: flex-start;
+  background: var(--sp-ink);
+  color: var(--sp-lime);
+  border-radius: 999px;
+  font-weight: 800;
+}
+
+.sp-ask-btn:hover {
+  background: var(--sp-lime);
+  color: var(--sp-ink);
+}
+
+.sp-for-project {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: var(--sp-lime);
+  border-radius: 16px;
+  padding: 0.8rem 1rem;
+}
+
+.sp-for-project a {
+  color: var(--sp-ink);
+}
+
+.sp-for-project-icon {
+  font-size: 1.8rem;
+}
+
+.sp-ask-person {
+  background: var(--sp-ink);
+  color: var(--sp-paper);
+  border-radius: var(--sp-radius);
+  padding: 1.6rem;
+}
+
+.sp-ask-person a {
+  color: var(--sp-paper);
+}
+
+.sp-ask-person .sp-side-label {
+  color: rgba(244, 243, 241, 0.6);
+}
+
+.sp-ask-person .sp-skill-pill {
+  background: var(--sp-lime);
+  color: var(--sp-ink) !important;
+}
+
+/* Bootstrap's d-flex would otherwise beat the hidden attribute */
+[data-request-skills][hidden] {
+  display: none !important;
+}
+
+.sp-avatar-lg {
+  width: 76px;
+  height: 76px;
+  font-size: 1.6rem;
+}
+
+/* Project picker tiles */
+.sp-pick-grid {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.sp-pick {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 14px;
+  border: 2px solid rgba(45, 49, 38, 0.1);
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.3s var(--sp-ease-out), box-shadow 0.3s ease;
+}
+
+.sp-pick:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(45, 49, 38, 0.1);
+}
+
+.btn-check:checked + .sp-pick {
+  border-color: var(--sp-ink);
+  box-shadow: 0 0 0 4px rgba(203, 249, 2, 0.7);
+}
+
+.btn-check:focus-visible + .sp-pick {
+  outline: 3px solid var(--sp-lime-dark);
+}
+
+.sp-pick-icon {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 1.4rem;
+}
+
+.sp-pick-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sp-pick-title {
+  font-weight: 800;
+}
+
+.sp-pick-sub {
+  font-size: 0.8rem;
+  color: var(--sp-stone);
+}
+
+.sp-chip-star {
+  color: var(--sp-lime-dark);
+  margin-right: 0.2rem;
+}
+
+.btn-check:checked + .sp-chip-toggle .sp-chip-star {
+  color: var(--sp-ink);
+}
+
+.sp-chip-meta {
+  font-size: 0.7rem;
+  font-weight: 700;
+  opacity: 0.65;
+  margin-left: 0.3rem;
+}
+
+.sp-chip-toggle.is-blocked {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+/* ======================================================================
+   "Offer your knowledge" page
+   ====================================================================== */
+.sp-asked-banner {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: var(--sp-lime);
+  border-radius: 16px;
+  padding: 0.9rem 1.1rem;
+}
+
+.sp-asked-icon {
+  font-size: 1.8rem;
+  animation: sp-wave 2s ease-in-out infinite;
+  transform-origin: 70% 80%;
+}
+
+@keyframes sp-wave {
+  0%, 60%, 100% { rotate: 0deg; }
+  10%, 30% { rotate: 14deg; }
+  20%, 40% { rotate: -8deg; }
+}
+
+.sp-pledge-step {
+  background: #fff;
+  border-radius: var(--sp-radius);
+  padding: 1.5rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 1px 2px rgba(45, 49, 38, 0.06), 0 8px 24px rgba(45, 49, 38, 0.05);
+}
+
+.sp-pledge-step-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.1rem;
+}
+
+.sp-pledge-step-number {
+  font-family: "Archivo", system-ui, sans-serif;
+  font-weight: 900;
+  font-size: 2.8rem;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--sp-ink);
+  transition: color 0.3s ease;
+}
+
+.sp-pledge-step:focus-within .sp-pledge-step-number,
+.sp-pledge-step:hover .sp-pledge-step-number {
+  color: var(--sp-lime);
+  -webkit-text-stroke-color: var(--sp-ink);
+}
+
+.sp-pledge-step-title {
+  font-family: "Archivo", system-ui, sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  font-size: 1.3rem;
+  margin: 0;
+}
+
+/* Skill tiles */
+.sp-skill-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.75rem;
+}
+
+.sp-skill-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-height: 110px;
+  padding: 1rem;
+  border-radius: 16px;
+  border: 2px solid rgba(45, 49, 38, 0.1);
+  background: var(--sp-paper);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.35s var(--sp-ease-out), border-color 0.2s ease, background-color 0.25s ease, box-shadow 0.3s ease;
+}
+
+.sp-skill-tile:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(45, 49, 38, 0.12);
+}
+
+.sp-skill-tile-name {
+  font-family: "Archivo", system-ui, sans-serif;
+  font-weight: 900;
+  font-size: 1.1rem;
+  line-height: 1.15;
+  padding-right: 1.8rem;
+}
+
+.sp-skill-tile-meta {
+  font-size: 0.8rem;
+  color: var(--sp-stone);
+  margin-top: auto;
+}
+
+.sp-skill-tile-bar {
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(45, 49, 38, 0.1);
+  overflow: hidden;
+}
+
+.sp-skill-tile-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sp-ink);
+}
+
+.sp-skill-tile-check {
+  position: absolute;
+  top: 0.8rem;
+  right: 0.8rem;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid rgba(45, 49, 38, 0.2);
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: transparent;
+  transition: all 0.3s var(--sp-ease-out);
+}
+
+.sp-skill-tile-flag {
+  align-self: flex-start;
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  background: var(--sp-ink);
+  color: var(--sp-lime);
+  border-radius: 999px;
+  padding: 0.15rem 0.5rem;
+}
+
+.btn-check:checked + .sp-skill-tile {
+  background: var(--sp-lime);
+  border-color: var(--sp-ink);
+  transform: translateY(-4px);
+  box-shadow: 0 14px 30px rgba(169, 208, 0, 0.35);
+}
+
+.btn-check:checked + .sp-skill-tile .sp-skill-tile-meta {
+  color: var(--sp-ink);
+}
+
+.btn-check:checked + .sp-skill-tile .sp-skill-tile-check {
+  background: var(--sp-ink);
+  border-color: var(--sp-ink);
+  color: var(--sp-lime);
+  animation: sp-pop 0.4s var(--sp-ease-out);
+}
+
+.btn-check:focus-visible + .sp-skill-tile {
+  outline: 3px solid var(--sp-lime-dark);
+  outline-offset: 2px;
+}
+
+/* Hours dial */
+.sp-hours-big {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+
+.sp-hours-value {
+  display: inline-block;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-weight: 900;
+  font-size: clamp(4rem, 10vw, 6.5rem);
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.sp-hours-unit {
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--sp-stone);
+}
+
+.is-bump {
+  animation: sp-bump 0.4s var(--sp-ease-out);
+}
+
+@keyframes sp-bump {
+  0% { transform: translateY(0.18em); opacity: 0.4; }
+  60% { transform: translateY(-0.05em); opacity: 1; }
+  100% { transform: none; }
+}
+
+.sp-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border-radius: 99px;
+  background: linear-gradient(to right, var(--sp-ink) var(--fill, 0%), rgba(45, 49, 38, 0.12) var(--fill, 0%));
+  outline: none;
+  cursor: pointer;
+}
+
+.sp-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--sp-lime);
+  border: 3px solid var(--sp-ink);
+  box-shadow: 0 4px 12px rgba(45, 49, 38, 0.25);
+  transition: transform 0.2s var(--sp-ease-out);
+}
+
+.sp-range::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--sp-lime);
+  border: 3px solid var(--sp-ink);
+}
+
+.sp-range:active::-webkit-slider-thumb,
+.sp-range:hover::-webkit-slider-thumb {
+  transform: scale(1.18);
+}
+
+.sp-range:focus-visible {
+  box-shadow: 0 0 0 4px rgba(203, 249, 2, 0.7);
+}
+
+.sp-preset {
+  border: 2px solid rgba(45, 49, 38, 0.15);
+  background: transparent;
+  color: var(--sp-ink);
+  border-radius: 999px;
+  padding: 0.3rem 0.85rem;
+  font-weight: 800;
+  font-size: 0.85rem;
+  transition: transform 0.25s var(--sp-ease-out), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.sp-preset:hover {
+  transform: translateY(-2px);
+  border-color: var(--sp-ink);
+}
+
+.sp-preset.is-active {
+  background: var(--sp-ink);
+  border-color: var(--sp-ink);
+  color: var(--sp-lime);
+}
+
+.sp-hours-input {
+  width: 90px;
+  text-align: center;
+  font-weight: 800;
+}
+
+.sp-hours-hint {
+  margin-top: 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  min-height: 1.4em;
+}
+
+/* Ticket with a tear line */
+.sp-ticket {
+  background: var(--sp-ink);
+  color: var(--sp-paper);
+  border-radius: var(--sp-radius);
+  overflow: hidden;
+  box-shadow: 0 30px 60px rgba(45, 49, 38, 0.25);
+}
+
+.sp-ticket-cover {
+  position: relative;
+  height: 130px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.sp-ticket-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sp-ticket-emoji {
+  font-size: 3.6rem;
+  animation: sp-float 4s ease-in-out infinite;
+}
+
+.sp-ticket-label {
+  position: absolute;
+  left: 1rem;
+  top: 1rem;
+  background: var(--sp-ink);
+  color: var(--sp-lime);
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 0.25rem 0.65rem;
+}
+
+.sp-ticket-body {
+  padding: 1.3rem 1.4rem 0.6rem;
+}
+
+.sp-ticket-project {
+  font-family: "Archivo", system-ui, sans-serif;
+  font-weight: 900;
+  font-size: 1.35rem;
+  line-height: 1.15;
+  margin-bottom: 1rem;
+}
+
+.sp-ticket-rows {
+  margin: 0;
+}
+
+.sp-ticket-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid rgba(244, 243, 241, 0.12);
+}
+
+.sp-ticket-rows dt {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: rgba(244, 243, 241, 0.55);
+}
+
+.sp-ticket-rows dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+.sp-ticket-rows dd[data-ticket-skill],
+.sp-ticket-rows dd span[data-ticket-hours] {
+  display: inline-block;
+  color: var(--sp-lime);
+}
+
+.sp-ticket-tear {
+  position: relative;
+  height: 28px;
+  margin: 0.4rem 0;
+  background: radial-gradient(circle at 0 50%, var(--sp-paper) 13px, transparent 14px) left center / 28px 28px no-repeat,
+              radial-gradient(circle at 100% 50%, var(--sp-paper) 13px, transparent 14px) right center / 28px 28px no-repeat;
+}
+
+.sp-ticket-tear::after {
+  content: "";
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  top: 50%;
+  border-top: 2px dashed rgba(244, 243, 241, 0.25);
+}
+
+.sp-ticket-foot {
+  padding: 0.4rem 1.4rem 1.4rem;
+  text-align: center;
+}
+
+.sp-ticket-cancel {
+  display: inline-block;
+  margin-top: 0.7rem;
+  font-size: 0.85rem;
+  color: rgba(244, 243, 241, 0.6) !important;
+}
+
+.sp-ticket-note {
+  font-size: 0.75rem;
+  color: rgba(244, 243, 241, 0.5);
+  margin: 0.6rem 0 0;
+}
+
+.sp-send-btn.is-sending {
+  pointer-events: none;
+  background: linear-gradient(to right, var(--sp-paper) 50%, var(--sp-lime) 50%) right / 200% 100% no-repeat;
+  animation: sp-sending 1.2s var(--sp-ease-out) forwards;
+}
+
+@keyframes sp-sending {
+  to { background-position: left; }
+}
+
+/* ======================================================================
+   Dark mode
+   ====================================================================== */
+html[data-bs-theme="dark"] .sp-page-head[data-bg-word]::before {
+  -webkit-text-stroke-color: rgba(244, 243, 241, 0.08);
+}
+
+html[data-bs-theme="dark"] .sp-need,
+html[data-bs-theme="dark"] .sp-skill-hours-row,
+html[data-bs-theme="dark"] .sp-request-card:not(.is-open),
+html[data-bs-theme="dark"] .sp-pick,
+html[data-bs-theme="dark"] .sp-pledge-step {
+  background: #2a2e24;
+  color: var(--sp-paper);
+}
+
+html[data-bs-theme="dark"] .sp-request-card.is-open,
+html[data-bs-theme="dark"] .sp-ask-person,
+html[data-bs-theme="dark"] .sp-ticket {
+  background: #14160f;
+  box-shadow: 0 0 0 1px rgba(203, 249, 2, 0.18);
+}
+
+html[data-bs-theme="dark"] .sp-skill-tile {
+  background: #2a2e24;
+  border-color: rgba(244, 243, 241, 0.1);
+  color: var(--sp-paper);
+}
+
+html[data-bs-theme="dark"] .btn-check:checked + .sp-skill-tile {
+  color: var(--sp-ink);
+}
+
+html[data-bs-theme="dark"] .sp-pledge-step-number {
+  -webkit-text-stroke-color: var(--sp-paper);
+}
+
+html[data-bs-theme="dark"] .sp-range {
+  background: linear-gradient(to right, var(--sp-lime) var(--fill, 0%), rgba(244, 243, 241, 0.15) var(--fill, 0%));
+}
+
+html[data-bs-theme="dark"] .sp-preset {
+  color: var(--sp-paper);
+  border-color: rgba(244, 243, 241, 0.2);
+}
+
+html[data-bs-theme="dark"] .sp-preset.is-active {
+  background: var(--sp-lime);
+  color: var(--sp-ink);
+}
+
+html[data-bs-theme="dark"] .sp-skill-hours {
+  background: rgba(203, 249, 2, 0.06);
+  border-color: rgba(244, 243, 241, 0.15);
+}
+
+html[data-bs-theme="dark"] .sp-need-action,
+html[data-bs-theme="dark"] .sp-for-project a,
+html[data-bs-theme="dark"] .sp-asked-banner {
+  color: var(--sp-ink);
+}
+
+html[data-bs-theme="dark"] .sp-ticket-tear {
+  background: radial-gradient(circle at 0 50%, var(--bs-body-bg) 13px, transparent 14px) left center / 28px 28px no-repeat,
+              radial-gradient(circle at 100% 50%, var(--bs-body-bg) 13px, transparent 14px) right center / 28px 28px no-repeat;
+}
+
+/* ======================================================================
+   Phones and reduced motion
+   ====================================================================== */
+@media (max-width: 575.98px) {
+  .sp-skill-tiles {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .sp-skill-tile {
+    min-height: 96px;
+    padding: 0.8rem;
+  }
+
+  .sp-pledge-step {
+    padding: 1.1rem;
+  }
+
+  .sp-need-action {
+    margin-left: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-tilt,
+  .sp-page-head[data-bg-word]::before,
+  .sp-page-head .sp-eyebrow::before,
+  .sp-photo img,
+  .sp-cover-lg,
+  .sp-cover-lg .sp-cover-emoji,
+  .sp-ticket-emoji,
+  .sp-asked-icon,
+  .sp-nav-badge,
+  .sp-sidebar > *,
+  .is-bump,
+  .sp-skill-hours-row.is-new {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .btn-primary:hover::after,
+  .sp-ask-btn:hover::after {
+    animation: none;
+  }
+}
+
+/* Dark mode: bars inside skill tiles */
+html[data-bs-theme="dark"] .sp-skill-tile-bar {
+  background: rgba(244, 243, 241, 0.12);
+}
+
+html[data-bs-theme="dark"] .sp-skill-tile-bar span {
+  background: var(--sp-lime);
+}
+
+html[data-bs-theme="dark"] .btn-check:checked + .sp-skill-tile .sp-skill-tile-bar span {
+  background: var(--sp-ink);
+}

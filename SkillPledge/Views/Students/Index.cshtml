@@ -6,7 +6,7 @@
     var countryOptions = Model.Countries.Select(c => new SelectListItem($"{CountryFlags.For(c)} {c}", c, c == Model.Country));
 }
 
-<header class="sp-page-head mb-4">
+<header data-bg-word="STUDENTS" class="sp-page-head mb-4">
     <p class="sp-eyebrow mb-2">Community</p>
     <h1 class="sp-display mb-3" data-split>Find the knowledge you need</h1>
     <p class="text-muted mb-0" style="max-width: 620px">
@@ -14,7 +14,23 @@
     </p>
 </header>
 
+@if (Model.ForProject is not null)
+{
+    <div class="sp-for-project mb-4" data-reveal>
+        <span class="sp-for-project-icon" aria-hidden="true">@Model.ForProject.Category.Emoji()</span>
+        <div class="flex-grow-1">
+            <div class="sp-side-label">Finding help for</div>
+            <a asp-controller="Projects" asp-action="Details" asp-route-id="@Model.ForProject.Id" class="fw-bold">@Model.ForProject.Title</a>
+        </div>
+        <a asp-action="Index" asp-route-skillId="@Model.SkillId" class="btn btn-sm btn-outline-secondary">✕</a>
+    </div>
+}
+
 <form asp-action="Index" method="get" class="row g-2 mb-4" data-reveal>
+    @if (Model.ForProject is not null)
+    {
+        <input type="hidden" name="forProject" value="@Model.ForProject.Id" />
+    }
     <div class="col-md-4">
         <input type="search" name="search" value="@Model.Search" class="form-control" placeholder="Search name, study field or university" aria-label="Search" />
     </div>
@@ -56,7 +72,7 @@ else
             var profile = student.Profile;
             var initials = string.Concat(profile.DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
             <div class="col">
-                <article class="sp-student-card h-100" data-reveal data-cursor="Profile">
+                <article class="sp-student-card h-100" data-reveal>
                     <div class="d-flex align-items-center gap-3 mb-3">
                         <span class="sp-avatar sp-avatar-md" aria-hidden="true">@initials</span>
                         <div class="min-w-0">
@@ -91,6 +107,12 @@ else
                         <div><strong>@student.Pledges</strong><span>@(student.Pledges == 1 ? "pledge" : "pledges")</span></div>
                         <div><strong>@student.Projects</strong><span>@(student.Projects == 1 ? "project" : "projects")</span></div>
                     </div>
+                    @if (profile.UserId != Model.UserId)
+                    {
+                        <a asp-controller="HelpRequests" asp-action="Create" asp-route-toUserId="@profile.UserId"
+                           asp-route-projectId="@Model.ForProject?.Id" asp-route-skillId="@Model.SkillId"
+                           class="btn btn-sm sp-ask-btn mt-3">🙋 Ask for help</a>
+                    }
                 </article>
             </div>
         }

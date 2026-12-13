@@ -119,6 +119,20 @@ Migration: `Add-Migration AddProfilesCategoriesPledgeStatusComments -OutputDir D
 **Database:** this adds the tables `SavedProjects`, `ProjectUpdates` and `ProfileSkills` and the column `Projects.HoursGoal` (empty for existing projects).
 Migration: `Add-Migration AddSavedUpdatesGoalsProfileSkills -OutputDir Data/Migrations`.
 
+## Interactions round – help requests, hours per skill, new pledge page
+
+| Feature | What it does |
+|---|---|
+| **Ask a student for help** | "🙋 Ask for help" on every student card and profile: choose one of your open projects, the skill (★ = the student offers it) and a message. The student sees the request on My SkillPledge (and a lime number in the menu), and answers by pledging that skill or declining. You follow your requests under *Requests you sent* and can cancel them while they wait |
+| **Find a student from your project** | On your project page each skill has *Find a student →*: the Students page opens filtered on that skill, ready to ask for help for that project |
+| **Hours per skill (optional)** | The single "hours needed" field is replaced by an optional number per chosen skill (e.g. 30 h Mobile development, no hours for Marketing). The project page shows a bar per skill; cards show the total |
+| **New "Offer your knowledge" page** | Three steps (skill tiles with the hours each skill still needs, a big hours counter with slider and quick choices, a message) and a live "ticket" that shows your pledge before you send it. A hint tells you how much of the skill your hours cover |
+| **Hover animations instead of the "View" cursor** | Cards tilt in 3D towards the mouse with a soft lime light, titles get a lime underline, buttons get a light sweep; the cursor stays a small dot and ring |
+| **More motion on every page** | Big outlined word behind the page titles that moves while you scroll, eyebrow lines that draw in, blocks that fade in on every page, sidebars that slide in, a skills ticker on Projects |
+
+**Database:** this adds the tables `ProjectSkillGoals` and `HelpRequests` and removes the column `Projects.HoursGoal` (the demo projects get hours per skill from the seeder).
+Migration: `Add-Migration AddHelpRequestsAndSkillGoals -OutputDir Data/Migrations`.
+
 ## How to run
 
 ### Windows lab computer

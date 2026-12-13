@@ -24,10 +24,8 @@ public class ProjectFormViewModel : IValidatableObject
 
     public ProjectCategory Category { get; set; } = ProjectCategory.Other;
 
-    // Optional: total hours of help the project needs
-    [Range(1, 2000, ErrorMessage = "Choose between 1 and 2000 hours, or leave it empty.")]
-    [Display(Name = "Hours needed")]
-    public int? HoursGoal { get; set; }
+    // Optional hours needed per selected skill: SkillHours[skillId] = hours (empty = no goal)
+    public Dictionary<int, int?> SkillHours { get; set; } = [];
 
     // Optional picture (JPG, PNG or WebP, max 2 MB)
     [Display(Name = "Picture")]
@@ -50,11 +48,19 @@ public class ProjectFormViewModel : IValidatableObject
 
     public bool IsNew => Id == 0;
 
+    // Hours typed for a skill, or null
+    public int? HoursFor(int skillId) => SkillHours.TryGetValue(skillId, out var hours) ? hours : null;
+
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (SelectedSkillIds.Count == 0)
         {
             yield return new ValidationResult("Choose at least one skill.", new[] { nameof(SelectedSkillIds) });
+        }
+
+        if (SelectedSkillIds.Any(id => SkillHours.TryGetValue(id, out var hours) && hours is < 1 or > 500))
+        {
+            yield return new ValidationResult("Hours per skill must be between 1 and 500, or empty.", new[] { nameof(SkillHours) });
         }
     }
 }

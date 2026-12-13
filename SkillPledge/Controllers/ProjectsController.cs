@@ -21,6 +21,7 @@ public class ProjectsController(
             .AsNoTracking()
             .Include(p => p.Owner)
             .Include(p => p.SkillsNeeded)
+            .Include(p => p.SkillGoals)
             .Include(p => p.Pledges);
 
         if (!string.IsNullOrWhiteSpace(search))
@@ -72,6 +73,7 @@ public class ProjectsController(
             .AsNoTracking()
             .Include(p => p.Owner)
             .Include(p => p.SkillsNeeded)
+            .Include(p => p.SkillGoals)
             .Include(p => p.Pledges).ThenInclude(pl => pl.User)
             .Include(p => p.Pledges).ThenInclude(pl => pl.Skill)
             .Include(p => p.Comments).ThenInclude(c => c.User)
@@ -128,9 +130,12 @@ public class ProjectsController(
             Deadline = model.Deadline,
             Status = ProjectStatus.Open,
             Category = model.Category,
-            HoursGoal = model.HoursGoal,
             OwnerId = userManager.GetUserId(User)!,
-            SkillsNeeded = skills
+            SkillsNeeded = skills,
+            SkillGoals = skills
+                .Where(skill => model.HoursFor(skill.Id) is > 0)
+                .Select(skill => new ProjectSkillGoal { SkillId = skill.Id, Hours = model.HoursFor(skill.Id)!.Value })
+                .ToList()
         };
 
         context.Projects.Add(project);
@@ -157,6 +162,7 @@ public class ProjectsController(
         var project = await context.Projects
             .AsNoTracking()
             .Include(p => p.SkillsNeeded)
+            .Include(p => p.SkillGoals)
             .FirstOrDefaultAsync(p => p.Id == id);
 
         if (project is null)
@@ -177,8 +183,8 @@ public class ProjectsController(
             Deadline = project.Deadline,
             Status = project.Status,
             Category = project.Category,
-            HoursGoal = project.HoursGoal,
             SelectedSkillIds = project.SkillsNeeded.Select(s => s.Id).ToList(),
+            SkillHours = project.SkillGoals.ToDictionary(g => g.SkillId, g => (int?)g.Hours),
             CurrentImageUrl = images.GetUrl(project.Id)
         };
         await LoadSkillsAsync(model);
@@ -193,6 +199,7 @@ public class ProjectsController(
     {
         var project = await context.Projects
             .Include(p => p.SkillsNeeded)
+            .Include(p => p.SkillGoals)
             .FirstOrDefaultAsync(p => p.Id == id);
 
         if (project is null)
@@ -228,11 +235,28 @@ public class ProjectsController(
         project.Deadline = model.Deadline;
         project.Status = model.Status;
         project.Category = model.Category;
-        project.HoursGoal = model.HoursGoal;
 
         // Replace the needed skills with the selection
         project.SkillsNeeded.Clear();
         project.SkillsNeeded.AddRange(skills);
+
+        // Hours per skill: update, remove or add goals (no goal for skills that are not needed any more)
+        foreach (var goal in project.SkillGoals.ToList())
+        {
+            var hours = skills.Any(s => s.Id == goal.SkillId) ? model.HoursFor(goal.SkillId) : null;
+            if (hours is > 0)
+            {
+                goal.Hours = hours.Value;
+            }
+            else
+            {
+                project.SkillGoals.Remove(goal);
+            }
+        }
+        foreach (var skill in skills.Where(s => project.SkillGoals.All(g => g.SkillId != s.Id) && model.HoursFor(s.Id) is > 0))
+        {
+            project.SkillGoals.Add(new ProjectSkillGoal { SkillId = skill.Id, Hours = model.HoursFor(skill.Id)!.Value });
+        }
 
         await context.SaveChangesAsync();
 

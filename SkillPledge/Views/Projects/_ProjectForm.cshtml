@@ -4,6 +4,7 @@
 @{
     var selectedCategory = Model.Category;
     var daysLeft = Model.Deadline.DayNumber - ProjectRules.Today.DayNumber;
+    var previewGoal = Model.SelectedSkillIds.Sum(id => Model.HoursFor(id) ?? 0);
 }
 
 <div class="row g-4 g-lg-5">
@@ -43,16 +44,6 @@
                 </div>
             </div>
 
-            <div class="mb-3">
-                <label asp-for="HoursGoal" class="form-label">Hours needed <span class="text-muted small">(optional goal)</span></label>
-                <div class="input-group" style="max-width: 260px">
-                    <input asp-for="HoursGoal" type="number" min="1" max="2000" class="form-control" placeholder="e.g. 60" data-preview="goal" />
-                    <span class="input-group-text">hours</span>
-                </div>
-                <div class="form-text">Like the money goal of a crowdfunding campaign – how many hours of help do you need in total?</div>
-                <span asp-validation-for="HoursGoal" class="text-danger"></span>
-            </div>
-
             @if (!Model.IsNew)
             {
                 <div class="mb-3">
@@ -74,6 +65,31 @@
                     }
                 </div>
                 <div><span asp-validation-for="SelectedSkillIds" class="text-danger"></span></div>
+
+                @* Optional hours per selected skill – like a funding goal, but per skill *@
+                <div class="sp-skill-hours mt-3" data-skill-hours>
+                    <div class="sp-skill-hours-title">
+                        Hours needed per skill
+                        <span class="text-muted fw-normal">– optional, leave empty when you don't know yet</span>
+                    </div>
+                    <p class="small text-muted mb-0" data-skill-hours-empty hidden="@(Model.SelectedSkillIds.Count > 0)">Select skills first.</p>
+                    <div class="sp-skill-hours-grid">
+                        @foreach (var skill in Model.AvailableSkills)
+                        {
+                            var selected = Model.SelectedSkillIds.Contains(skill.Id);
+                            <div class="sp-skill-hours-row" data-skill-hours-row="@skill.Id" hidden="@(!selected)">
+                                <label for="hours-@skill.Id">@skill.Name</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="number" min="1" max="500" step="1" class="form-control" id="hours-@skill.Id"
+                                           name="SkillHours[@skill.Id]" value="@Model.HoursFor(skill.Id)" placeholder="–"
+                                           disabled="@(!selected)" data-skill-hours-input />
+                                    <span class="input-group-text">h</span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <span asp-validation-for="SkillHours" class="text-danger"></span>
+                </div>
             </fieldset>
 
             @* Picture with preview *@
@@ -130,7 +146,7 @@
                     <p class="small text-muted mb-3 sp-preview-desc" data-preview-description>@(string.IsNullOrWhiteSpace(Model.Description) ? "Your description appears here." : Model.Description)</p>
                     <div class="sp-goal">
                         <div class="d-flex justify-content-between align-items-baseline mb-1">
-                            <span class="sp-goal-numbers"><strong>0</strong> / <span data-preview-goal>@(Model.HoursGoal?.ToString() ?? "–")</span> h</span>
+                            <span class="sp-goal-numbers"><strong>0</strong> / <span data-preview-goal>@(previewGoal > 0 ? previewGoal.ToString() : "–")</span> h</span>
                             <span class="sp-goal-percent">0%</span>
                         </div>
                         <div class="progress sp-goal-bar"><div class="progress-bar" style="width: 0%"></div></div>

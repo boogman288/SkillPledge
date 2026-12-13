@@ -4,16 +4,20 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SkillPledge.Data;
 using SkillPledge.Models;
+using SkillPledge.Services;
 using SkillPledge.ViewModels;
 
 namespace SkillPledge.Controllers;
 
 // Offer knowledge to a project (pledge) and withdraw it again
 [Authorize]
-public class PledgesController(ApplicationDbContext context, UserManager<IdentityUser> userManager) : Controller
+public class PledgesController(
+    ApplicationDbContext context,
+    UserManager<IdentityUser> userManager,
+    ProjectImageStore images) : Controller
 {
-    // GET: /Pledges/Create?projectId=5
-    public async Task<IActionResult> Create(int? projectId)
+    // GET: /Pledges/Create?projectId=5&skillId=3 (skillId optional: preselects that skill)
+    public async Task<IActionResult> Create(int? projectId, int? skillId)
     {
         if (projectId is null)
         {
@@ -34,7 +38,18 @@ public class PledgesController(ApplicationDbContext context, UserManager<Identit
         }
 
         var model = new PledgeFormViewModel { ProjectId = project.Id };
-        FillProject(model, project);
+        await FillProjectAsync(model, project);
+
+        // Preselect: the skill from the link, else a skill the owner asked me for, else the only skill
+        model.SkillId = model.AvailableSkills.Any(s => s.Id == skillId) ? skillId
+            : model.Requests.Select(r => (int?)r.SkillId).FirstOrDefault(id => model.AvailableSkills.Any(s => s.Id == id))
+              ?? (model.AvailableSkills.Count == 1 ? model.AvailableSkills[0].Id : null);
+
+        // Suggest the hours that skill still needs (between 1 and 40)
+        if (model.SkillId is int selected && project.HoursStillNeeded(selected) is int stillNeeded and > 0)
+        {
+            model.Hours = Math.Clamp(stillNeeded, 1, 40);
+        }
 
         // Nothing left to offer: every needed skill is already pledged by this student
         if (model.AvailableSkills.Count == 0)
@@ -83,7 +98,7 @@ public class PledgesController(ApplicationDbContext context, UserManager<Identit
 
         if (!ModelState.IsValid)
         {
-            FillProject(model, project);
+            await FillProjectAsync(model, project);
             return View(model);
         }
 
@@ -96,6 +111,14 @@ public class PledgesController(ApplicationDbContext context, UserManager<Identit
             Message = string.IsNullOrWhiteSpace(model.Message) ? null : model.Message.Trim(),
             Status = PledgeStatus.Pending
         });
+
+        // A pledge answers the owner's help request for this skill
+        var answered = await context.HelpRequests
+            .Where(r => r.ProjectId == project.Id && r.ToUserId == userId && r.SkillId == model.SkillId
+                        && r.Status == HelpRequestStatus.Pending)
+            .ToListAsync();
+        answered.ForEach(r => r.Status = HelpRequestStatus.Accepted);
+
         await context.SaveChangesAsync();
 
         TempData["Success"] = $"Thank you! You offered {model.Hours} hours to \"{project.Title}\". The owner will accept or decline your pledge.";
@@ -175,7 +198,9 @@ public class PledgesController(ApplicationDbContext context, UserManager<Identit
     private Task<Project?> LoadProjectAsync(int id) =>
         context.Projects
             .AsNoTracking()
+            .Include(p => p.Owner)
             .Include(p => p.SkillsNeeded)
+            .Include(p => p.SkillGoals)
             .Include(p => p.Pledges)
             .AsSplitQuery()
             .FirstOrDefaultAsync(p => p.Id == id);
@@ -201,14 +226,20 @@ public class PledgesController(ApplicationDbContext context, UserManager<Identit
         return null;
     }
 
-    // Project title and the skills this student has not offered yet
-    private void FillProject(PledgeFormViewModel model, Project project)
+    // Project, the skills this student has not offered yet and the owner's open requests
+    private async Task FillProjectAsync(PledgeFormViewModel model, Project project)
     {
         var userId = userManager.GetUserId(User);
+        model.Project = project;
         model.ProjectTitle = project.Title;
+        model.ImageUrl = images.GetUrl(project.Id);
         model.AvailableSkills = project.SkillsNeeded
             .Where(s => !project.HasActivePledge(userId, s.Id))
             .OrderBy(s => s.Name)
             .ToList();
+        model.Requests = await context.HelpRequests
+            .AsNoTracking()
+            .Where(r => r.ProjectId == project.Id && r.ToUserId == userId && r.Status == HelpRequestStatus.Pending)
+            .ToListAsync();
     }
 }

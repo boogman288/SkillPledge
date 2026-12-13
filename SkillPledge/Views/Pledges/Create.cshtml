@@ -1,70 +1,181 @@
 @model PledgeFormViewModel
+@inject ProfileLookup Profiles
 
 @{
     ViewData["Title"] = "Offer your knowledge";
     int[] hourPresets = [2, 5, 10, 20, 40];
+    var project = Model.Project!;
+    var ownerProfile = await Profiles.GetAsync(project.OwnerId);
+    var ownerName = ownerProfile?.DisplayName ?? project.Owner?.UserName ?? "the owner";
+    var selected = Model.AvailableSkills.FirstOrDefault(s => s.Id == Model.SkillId);
+    var daysLeft = project.DaysLeft();
 }
 
-<div class="row justify-content-center">
-    <div class="col-lg-8 col-xl-7">
-        <p class="sp-side-label mb-1">Offer your knowledge to</p>
-        <h1 class="mb-2">
-            <a asp-controller="Projects" asp-action="Details" asp-route-id="@Model.ProjectId" class="text-decoration-none">@Model.ProjectTitle</a>
-        </h1>
-        <p class="text-muted mb-4">The project owner accepts or declines your pledge. Accepted pledges count for the progress bar.</p>
+<header class="sp-page-head mb-4" data-bg-word="PLEDGE">
+    <p class="sp-eyebrow mb-2">Offer your knowledge to</p>
+    <h1 class="sp-display mb-2" data-split>@Model.ProjectTitle</h1>
+    <p class="text-muted mb-0">
+        By <partial name="_UserLink" model="new UserLinkModel(project.OwnerId, project.Owner?.UserName)" />
+        · @(daysLeft == 0 ? "last day" : daysLeft == 1 ? "1 day left" : $"{daysLeft} days left")
+        · <a asp-controller="Projects" asp-action="Details" asp-route-id="@Model.ProjectId">see the project</a>
+    </p>
+</header>
 
-        <form asp-action="Create" method="post" class="sp-form-card">
-            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-            <input type="hidden" asp-for="ProjectId" />
+@foreach (var request in Model.Requests)
+{
+    var skillName = project.SkillsNeeded.FirstOrDefault(s => s.Id == request.SkillId)?.Name;
+    <div class="sp-asked-banner mb-4" data-reveal>
+        <span class="sp-asked-icon" aria-hidden="true">🙋</span>
+        <div>
+            <strong>@ownerName asked you to help with @skillName.</strong>
+            @if (!string.IsNullOrWhiteSpace(request.Message))
+            {
+                <span class="d-block small">“@request.Message”</span>
+            }
+        </div>
+    </div>
+}
 
-            @* 1. Skill as clickable chips *@
-            <fieldset class="mb-4">
-                <legend class="form-label fs-6 mb-2"><span class="sp-step">1</span> Which skill do you offer?</legend>
-                <div class="d-flex flex-wrap gap-2">
+<form asp-action="Create" method="post" class="row g-4 g-lg-5" data-pledge-form>
+    <input type="hidden" asp-for="ProjectId" />
+
+    <div class="col-lg-7">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        @* ---------- 01 Skill ---------- *@
+        <section class="sp-pledge-step" data-reveal>
+            <div class="sp-pledge-step-head">
+                <span class="sp-pledge-step-number" aria-hidden="true">01</span>
+                <div>
+                    <h2 class="sp-pledge-step-title">Pick your skill</h2>
+                    <p class="small text-muted mb-0">What can you bring to this project?</p>
+                </div>
+            </div>
+            <fieldset>
+                <legend class="visually-hidden">Which skill do you offer?</legend>
+                <div class="sp-skill-tiles">
                     @foreach (var skill in Model.AvailableSkills)
                     {
-                        <input type="radio" class="btn-check" name="SkillId" id="pledge-skill-@skill.Id" value="@skill.Id"
-                               autocomplete="off" checked="@(Model.SkillId == skill.Id)" />
-                        <label class="btn sp-chip-toggle sp-chip-lg" for="pledge-skill-@skill.Id">@skill.Name</label>
+                        var goal = project.HoursGoalFor(skill.Id);
+                        var still = project.HoursStillNeeded(skill.Id);
+                        var percent = project.SkillGoalPercent(skill.Id);
+                        var asked = Model.RequestFor(skill.Id) is not null;
+                        var meta = still is null ? "No hours set – any help counts"
+                            : still == 0 ? "Goal reached – extra help welcome"
+                            : $"{still} of {goal} h still needed";
+                        <input type="radio" class="btn-check" name="SkillId" id="pledge-skill-@skill.Id" value="@skill.Id" autocomplete="off"
+                               checked="@(Model.SkillId == skill.Id)" data-skill-name="@skill.Name" data-still="@(still?.ToString() ?? "")" />
+                        <label class="sp-skill-tile @(asked ? "is-asked" : "")" for="pledge-skill-@skill.Id">
+                            <span class="sp-skill-tile-check" aria-hidden="true">✓</span>
+                            @if (asked)
+                            {
+                                <span class="sp-skill-tile-flag">Asked for you</span>
+                            }
+                            <span class="sp-skill-tile-name">@skill.Name</span>
+                            <span class="sp-skill-tile-meta">@meta</span>
+                            @if (goal is not null)
+                            {
+                                <span class="sp-skill-tile-bar" aria-hidden="true"><span style="width: @(percent)%"></span></span>
+                            }
+                        </label>
                     }
                 </div>
                 <span asp-validation-for="SkillId" class="text-danger"></span>
             </fieldset>
+        </section>
 
-            @* 2. Hours with a slider *@
-            <div class="mb-4">
-                <label asp-for="Hours" class="form-label"><span class="sp-step">2</span> How many hours?</label>
-                <div class="d-flex align-items-center gap-3">
-                    <input type="range" class="form-range flex-grow-1" min="1" max="200" step="1" value="@Model.Hours"
-                           aria-label="Hours" data-hours-range />
-                    <div class="sp-hours-box">
-                        <input asp-for="Hours" class="form-control text-center" min="1" max="200" data-hours-input />
-                        <span class="small text-muted">hours</span>
-                    </div>
+        @* ---------- 02 Hours ---------- *@
+        <section class="sp-pledge-step" data-reveal>
+            <div class="sp-pledge-step-head">
+                <span class="sp-pledge-step-number" aria-hidden="true">02</span>
+                <div>
+                    <h2 class="sp-pledge-step-title">How much time?</h2>
+                    <p class="small text-muted mb-0">Drag, tap a quick choice or type a number (1–200).</p>
                 </div>
-                <div class="d-flex flex-wrap gap-2 mt-2">
+            </div>
+            <div class="sp-hours-dial">
+                <div class="sp-hours-big">
+                    <span class="sp-hours-value" data-hours-display aria-hidden="true">@Model.Hours</span>
+                    <span class="sp-hours-unit">hours</span>
+                </div>
+                <input type="range" class="sp-range" min="1" max="200" step="1" value="@Model.Hours" aria-label="Hours" data-hours-range />
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
                     @foreach (var preset in hourPresets)
                     {
-                        <button type="button" class="btn btn-sm btn-outline-secondary" data-hours-preset="@preset">@preset h</button>
+                        <button type="button" class="sp-preset" data-hours-preset="@preset">@preset h</button>
                     }
+                    <label asp-for="Hours" class="visually-hidden">Hours</label>
+                    <input asp-for="Hours" class="form-control sp-hours-input ms-auto" min="1" max="200" data-hours-input />
                 </div>
+                <p class="sp-hours-hint mb-0" data-hours-hint aria-live="polite"></p>
                 <span asp-validation-for="Hours" class="text-danger"></span>
             </div>
+        </section>
 
-            @* 3. Message *@
-            <div class="mb-4">
-                <label asp-for="Message" class="form-label"><span class="sp-step">3</span> Message <span class="text-muted small">(optional)</span></label>
-                <textarea asp-for="Message" class="form-control" rows="3" maxlength="500" data-counter placeholder="How can you help? What have you done before?"></textarea>
-                <span asp-validation-for="Message" class="text-danger"></span>
+        @* ---------- 03 Message ---------- *@
+        <section class="sp-pledge-step" data-reveal>
+            <div class="sp-pledge-step-head">
+                <span class="sp-pledge-step-number" aria-hidden="true">03</span>
+                <div>
+                    <h2 class="sp-pledge-step-title">Say hello</h2>
+                    <p class="small text-muted mb-0">Optional – how can you help, what have you done before?</p>
+                </div>
             </div>
-
-            <div class="d-flex flex-wrap gap-2">
-                <button type="submit" class="btn btn-primary btn-lg">Pledge my knowledge</button>
-                <a asp-controller="Projects" asp-action="Details" asp-route-id="@Model.ProjectId" class="btn btn-outline-secondary btn-lg">Cancel</a>
-            </div>
-        </form>
+            <label asp-for="Message" class="visually-hidden">Message</label>
+            <textarea asp-for="Message" class="form-control" rows="4" maxlength="500" data-counter
+                      placeholder="Hi @ownerName! I can…"></textarea>
+            <span asp-validation-for="Message" class="text-danger"></span>
+        </section>
     </div>
-</div>
+
+    @* ---------- Ticket: live summary of the pledge ---------- *@
+    <div class="col-lg-5">
+        <aside class="sp-sidebar">
+            <div class="sp-ticket" data-reveal>
+                <div class="sp-ticket-cover @project.Category.CssClass()">
+                    @if (Model.ImageUrl is not null)
+                    {
+                        <img src="@Model.ImageUrl" alt="" />
+                    }
+                    else
+                    {
+                        <span class="sp-ticket-emoji" aria-hidden="true">@project.Category.Emoji()</span>
+                    }
+                    <span class="sp-ticket-label">Your pledge</span>
+                </div>
+                <div class="sp-ticket-body">
+                    <div class="sp-ticket-project">@Model.ProjectTitle</div>
+                    <dl class="sp-ticket-rows">
+                        <div>
+                            <dt>Skill</dt>
+                            <dd data-ticket-skill>@(selected?.Name ?? "Pick a skill")</dd>
+                        </div>
+                        <div>
+                            <dt>Time</dt>
+                            <dd><span data-ticket-hours>@Model.Hours</span> h</dd>
+                        </div>
+                        <div>
+                            <dt>For</dt>
+                            <dd>@ownerName</dd>
+                        </div>
+                        <div>
+                            <dt>Status</dt>
+                            <dd>Pending until accepted</dd>
+                        </div>
+                    </dl>
+                </div>
+                <div class="sp-ticket-tear" aria-hidden="true"></div>
+                <div class="sp-ticket-foot">
+                    <button type="submit" class="btn btn-primary btn-lg w-100 sp-send-btn" data-magnetic>
+                        <span>Pledge my knowledge</span> <span aria-hidden="true">→</span>
+                    </button>
+                    <a asp-controller="Projects" asp-action="Details" asp-route-id="@Model.ProjectId" class="sp-ticket-cancel">Cancel</a>
+                    <p class="sp-ticket-note">@ownerName accepts or declines your pledge. Only accepted hours count for the project.</p>
+                </div>
+            </div>
+        </aside>
+    </div>
+</form>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

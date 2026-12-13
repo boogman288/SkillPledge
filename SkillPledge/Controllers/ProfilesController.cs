@@ -35,6 +35,7 @@ public class ProfilesController(ApplicationDbContext context, UserManager<Identi
                 .AsNoTracking()
                 .Include(p => p.Owner)
                 .Include(p => p.SkillsNeeded)
+                .Include(p => p.SkillGoals)
                 .Include(p => p.Pledges)
                 .Where(p => p.OwnerId == id)
                 .OrderByDescending(p => p.CreatedAt)
