@@ -98,7 +98,7 @@
                                 var still = project.HoursStillNeeded(skill.Id);
                                 <input type="radio" class="btn-check" name="SkillId" id="ask-skill-@project.Id-@skill.Id" value="@skill.Id" autocomplete="off"
                                        checked="@(Model.ProjectId == project.Id && Model.SkillId == skill.Id)"
-                                       disabled="@(blocked || Model.ProjectId != project.Id)" data-blocked="@blocked" />
+                                       disabled="@(blocked || Model.ProjectId != project.Id)" data-blocked="@(blocked ? "true" : "false")" />
                                 <label class="btn sp-chip-toggle sp-chip-lg @(blocked ? "is-blocked" : "")" for="ask-skill-@project.Id-@skill.Id"
                                        title="@(blocked ? $"{Model.ToName} was already asked or already offered this" : "")">
                                     @if (Model.Offers(skill.Id))

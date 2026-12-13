@@ -599,6 +599,12 @@
   color: var(--sp-ink) !important;
 }
 
+/* Start below the legend (Bootstrap floats legends; only the first element after it clears) */
+[data-request-skills],
+[data-request-form] fieldset > * {
+  clear: both;
+}
+
 /* Bootstrap's d-flex would otherwise beat the hidden attribute */
 [data-request-skills][hidden] {
   display: none !important;
